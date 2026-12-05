@@ -69,3 +69,15 @@ require (
 	google.golang.org/grpc v1.85.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
+
+// Versions with open advisories that our dependencies' go.mod files name (grpc for
+// go-jose and otel, x/tools for goldmark) but that no package we build imports.
+// Excluding them takes them out of the module graph, so they can never be selected
+// into the build. When grpc or x/tools moves on, drop the lines that no longer match.
+exclude (
+	github.com/go-jose/go-jose/v4 v4.1.4
+	github.com/yuin/goldmark v1.4.13
+	go.opentelemetry.io/otel v1.45.0
+	go.opentelemetry.io/otel/sdk v1.45.0
+	go.opentelemetry.io/otel/trace v1.45.0
+)
