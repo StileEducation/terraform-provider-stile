@@ -17,9 +17,13 @@ type PipelinesService struct {
 type CreatePipeline struct {
 	Name       string `json:"name" yaml:"name"`
 	Repository string `json:"repository" yaml:"repository"`
-	Steps      []Step `json:"steps" yaml:"steps"`
+
+	// Either configuration needs to be specified as a yaml string or steps.
+	Configuration string `json:"configuration,omitempty" yaml:"configuration,omitempty"`
+	Steps         []Step `json:"steps,omitempty" yaml:"steps,omitempty"`
 
 	// Optional fields
+	DefaultBranch                   string            `json:"default_branch,omitempty" yaml:"default_branch,omitempty"`
 	Description                     string            `json:"description,omitempty" yaml:"description,omitempty"`
 	Env                             map[string]string `json:"env,omitempty" yaml:"env,omitempty"`
 	ProviderSettings                ProviderSettings  `json:"provider_settings,omitempty" yaml:"provider_settings,omitempty"`
@@ -29,19 +33,30 @@ type CreatePipeline struct {
 	CancelRunningBranchBuilds       bool              `json:"cancel_running_branch_builds,omitempty" yaml:"cancel_running_branch_builds,omitempty"`
 	CancelRunningBranchBuildsFilter string            `json:"cancel_running_branch_builds_filter,omitempty" yaml:"cancel_running_branch_builds_filter,omitempty"`
 	TeamUuids                       []string          `json:"team_uuids,omitempty" yaml:"team_uuids,omitempty"`
+	ClusterID                       string            `json:"cluster_id,omitempty" yaml:"cluster_id,omitempty"`
 }
 
 // Pipeline represents a buildkite pipeline.
 type Pipeline struct {
-	ID         *string    `json:"id,omitempty" yaml:"id,omitempty"`
-	URL        *string    `json:"url,omitempty" yaml:"url,omitempty"`
-	WebURL     *string    `json:"web_url,omitempty" yaml:"web_url,omitempty"`
-	Name       *string    `json:"name,omitempty" yaml:"name,omitempty"`
-	Slug       *string    `json:"slug,omitempty" yaml:"slug,omitempty"`
-	Repository *string    `json:"repository,omitempty" yaml:"repository,omitempty"`
-	BuildsURL  *string    `json:"builds_url,omitempty" yaml:"builds_url,omitempty"`
-	BadgeURL   *string    `json:"badge_url,omitempty" yaml:"badge_url,omitempty"`
-	CreatedAt  *Timestamp `json:"created_at,omitempty" yaml:"created_at,omitempty"`
+	ID                              *string    `json:"id,omitempty" yaml:"id,omitempty"`
+	URL                             *string    `json:"url,omitempty" yaml:"url,omitempty"`
+	WebURL                          *string    `json:"web_url,omitempty" yaml:"web_url,omitempty"`
+	Name                            *string    `json:"name,omitempty" yaml:"name,omitempty"`
+	Slug                            *string    `json:"slug,omitempty" yaml:"slug,omitempty"`
+	Repository                      *string    `json:"repository,omitempty" yaml:"repository,omitempty"`
+	BuildsURL                       *string    `json:"builds_url,omitempty" yaml:"builds_url,omitempty"`
+	BadgeURL                        *string    `json:"badge_url,omitempty" yaml:"badge_url,omitempty"`
+	CreatedAt                       *Timestamp `json:"created_at,omitempty" yaml:"created_at,omitempty"`
+	ArchivedAt                      *Timestamp `json:"archived_at,omitempty" yaml:"archived_at,omitempty"`
+	DefaultBranch                   *string    `json:"default_branch,omitempty" yaml:"default_branch,omitempty"`
+	Description                     *string    `json:"description,omitempty" yaml:"description,omitempty"`
+	BranchConfiguration             *string    `json:"branch_configuration,omitempty" yaml:"branch_configuration,omitempty"`
+	SkipQueuedBranchBuilds          *bool      `json:"skip_queued_branch_builds,omitempty" yaml:"skip_queued_branch_builds,omitempty"`
+	SkipQueuedBranchBuildsFilter    *string    `json:"skip_queued_branch_builds_filter,omitempty" yaml:"skip_queued_branch_builds_filter,omitempty"`
+	CancelRunningBranchBuilds       *bool      `json:"cancel_running_branch_builds,omitempty" yaml:"cancel_running_branch_builds,omitempty"`
+	CancelRunningBranchBuildsFilter *string    `json:"cancel_running_branch_builds_filter,omitempty" yaml:"cancel_running_branch_builds_filter,omitempty"`
+	ClusterID                       *string    `json:"cluster_id,omitempty" yaml:"cluster_id,omitempty"`
+        Visibility                      *string    `json:"visibility,omitempty" yaml:"visibility,omitempty"`
 
 	ScheduledBuildsCount *int `json:"scheduled_builds_count,omitempty" yaml:"scheduled_builds_count,omitempty"`
 	RunningBuildsCount   *int `json:"running_builds_count,omitempty" yaml:"running_builds_count,omitempty"`
@@ -53,8 +68,9 @@ type Pipeline struct {
 	Provider *Provider `json:"provider,omitempty" yaml:"provider,omitempty"`
 
 	// build steps
-	Steps []*Step                `json:"steps,omitempty" yaml:"steps,omitempty"`
-	Env   map[string]interface{} `json:"env,omitempty" yaml:"env,omitempty"`
+	Steps         []*Step                `json:"steps,omitempty" yaml:"steps,omitempty"`
+	Configuration string                 `json:"configuration,omitempty" yaml:"configuration,omitempty"`
+	Env           map[string]interface{} `json:"env,omitempty" yaml:"env,omitempty"`
 }
 
 // Step represents a build step in buildkites build pipeline
@@ -168,22 +184,7 @@ func (ps *PipelinesService) Update(org string, p *Pipeline) (*Response, error) {
 
 	u := fmt.Sprintf("v2/organizations/%s/pipelines/%s", org, *p.Slug)
 
-	// There is quite a lot of properties that are not represented by the Client-side
-	// Pipeline abstraction hence only a subset can be updated.
-	cp := &CreatePipeline{
-		Name:       *p.Name,
-		Repository: *p.Repository,
-		Steps:      make([]Step, len(p.Steps)),
-	}
-	if p.Provider != nil {
-		cp.ProviderSettings = p.Provider.Settings
-	}
-
-	for i := range p.Steps {
-		cp.Steps[i] = *p.Steps[i]
-	}
-
-	req, err := ps.client.NewRequest("PATCH", u, cp)
+	req, err := ps.client.NewRequest("PATCH", u, p)
 	if err != nil {
 		return nil, err
 	}
@@ -194,4 +195,49 @@ func (ps *PipelinesService) Update(org string, p *Pipeline) (*Response, error) {
 	}
 
 	return resp, err
+}
+
+// AddWebhook - Adds webhook in github for pipeline.
+//
+// buildkite API docs: https://buildkite.com/docs/apis/rest-api/pipelines#add-a-webhook
+func (ps *PipelinesService) AddWebhook(org string, slug string) (*Response, error) {
+
+	u := fmt.Sprintf("v2/organizations/%s/pipelines/%s/webhook", org, slug)
+
+	req, err := ps.client.NewRequest("POST", u, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return ps.client.Do(req, nil)
+}
+
+// Archive - Archives a pipeline.
+//
+// buildkite API docs: https://buildkite.com/docs/apis/rest-api/pipelines#archive-a-pipeline
+func (ps *PipelinesService) Archive(org string, slug string) (*Response, error) {
+
+	u := fmt.Sprintf("v2/organizations/%s/pipelines/%s/archive", org, slug)
+
+	req, err := ps.client.NewRequest("POST", u, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return ps.client.Do(req, nil)
+}
+
+// Unarchive - Unarchive a pipeline.
+//
+// buildkite API docs: https://buildkite.com/docs/apis/rest-api/pipelines#unarchive-a-pipeline
+func (ps *PipelinesService) Unarchive(org string, slug string) (*Response, error) {
+
+	u := fmt.Sprintf("v2/organizations/%s/pipelines/%s/unarchive", org, slug)
+
+	req, err := ps.client.NewRequest("POST", u, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return ps.client.Do(req, nil)
 }

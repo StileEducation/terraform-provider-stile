@@ -1,10 +1,19 @@
 package cty
 
+import (
+	"io"
+	"iter"
+	"maps"
+)
+
 // Walk visits all of the values in a possibly-complex structure, calling
 // a given function for each value.
 //
 // For example, given a list of strings the callback would first be called
 // with the whole list and then called once for each element of the list.
+//
+// New callers may prefer to use [DeepValues] instead, because that returns
+// a result usable with a normal for loop.
 //
 // The callback function may prevent recursive visits to child values by
 // returning false. The callback function my halt the walk altogether by
@@ -19,6 +28,26 @@ func Walk(val Value, cb func(Path, Value) (bool, error)) error {
 	return walk(path, val, cb)
 }
 
+// DeepValues returns an iterable sequence containing at least the given
+// value but also, if it is of a collection or structural type, the other values
+// nested within it recursively.
+//
+// The [Path] values in different elements of the sequence may share a backing
+// array to reduce garbage generated during iteration, so if a caller wishes to
+// preserve a path outside of a single loop iteration the caller must copy it to
+// a separate Path value with its own separate backing array, such as by calling
+// [Path.Copy].
+func DeepValues(val Value) iter.Seq2[Path, Value] {
+	return func(yield func(Path, Value) bool) {
+		Walk(val, func(p Path, v Value) (bool, error) {
+			if !yield(p, v) {
+				return false, io.EOF // arbitrary error just to get Walk to stop
+			}
+			return true, nil
+		})
+	}
+}
+
 func walk(path Path, val Value, cb func(Path, Value) (bool, error)) error {
 	deeper, err := cb(path, val)
 	if err != nil {
@@ -28,15 +57,36 @@ func walk(path Path, val Value, cb func(Path, Value) (bool, error)) error {
 		return nil
 	}
 
-	if val.IsNull() || !val.IsKnown() {
-		// Can't recurse into null or unknown values, regardless of type
+	if val.IsNull() {
+		// Can't recurse into null values regardless of type
 		return nil
 	}
+	if !val.IsKnown() {
+		// We recurse into an unknown value only in the special case where
+		// it has at least one nested mark, in which case we report a
+		// generic placeholder value containing those marks just to ensure
+		// that a mark-gathering walk will see them. We use a special path
+		// step type for this so that the callback can recognize and ignore
+		// it if they don't want to include these special values in the walk.
+		if nestedMarks := val.unknownValueNestedMarks(); len(nestedMarks) != 0 {
+			path := append(path, UnknownNestedSteps{})
+			_, err := cb(path, DynamicVal.WithMarks(nestedMarks))
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
+	// The callback already got a chance to see the mark in our
+	// call above, so can safely strip it off here in order to
+	// visit the child elements, which might still have their own marks.
+	rawVal, _ := val.Unmark()
 
 	ty := val.Type()
 	switch {
 	case ty.IsObjectType():
-		for it := val.ElementIterator(); it.Next(); {
+		for it := rawVal.ElementIterator(); it.Next(); {
 			nameVal, av := it.Element()
 			path := append(path, GetAttrStep{
 				Name: nameVal.AsString(),
@@ -46,8 +96,8 @@ func walk(path Path, val Value, cb func(Path, Value) (bool, error)) error {
 				return err
 			}
 		}
-	case val.CanIterateElements():
-		for it := val.ElementIterator(); it.Next(); {
+	case rawVal.CanIterateElements():
+		for it := rawVal.ElementIterator(); it.Next(); {
 			kv, ev := it.Element()
 			path := append(path, IndexStep{
 				Key: kv,
@@ -59,6 +109,34 @@ func walk(path Path, val Value, cb func(Path, Value) (bool, error)) error {
 		}
 	}
 	return nil
+}
+
+// Transformer is the interface used to optionally transform values in a
+// possibly-complex structure. The Enter method is called before traversing
+// through a given path, and the Exit method is called when traversal of a
+// path is complete.
+//
+// Use Enter when you want to transform a complex value before traversal
+// (preorder), and Exit when you want to transform a value after traversal
+// (postorder).
+//
+// The path passed to the given function may not be used after that function
+// returns, since its backing array is re-used for other calls.
+type Transformer interface {
+	Enter(Path, Value) (Value, error)
+	Exit(Path, Value) (Value, error)
+}
+
+type postorderTransformer struct {
+	callback func(Path, Value) (Value, error)
+}
+
+func (t *postorderTransformer) Enter(p Path, v Value) (Value, error) {
+	return v, nil
+}
+
+func (t *postorderTransformer) Exit(p Path, v Value) (Value, error) {
+	return t.callback(p, v)
 }
 
 // Transform visits all of the values in a possibly-complex structure,
@@ -77,7 +155,7 @@ func walk(path Path, val Value, cb func(Path, Value) (bool, error)) error {
 // value constructor functions. An easy way to preserve invariants is to
 // ensure that the transform function never changes the value type.
 //
-// The callback function my halt the walk altogether by
+// The callback function may halt the walk altogether by
 // returning a non-nil error. If the returned error is about the element
 // currently being visited, it is recommended to use the provided path
 // value to produce a PathError describing that context.
@@ -86,33 +164,75 @@ func walk(path Path, val Value, cb func(Path, Value) (bool, error)) error {
 // returns, since its backing array is re-used for other calls.
 func Transform(val Value, cb func(Path, Value) (Value, error)) (Value, error) {
 	var path Path
-	return transform(path, val, cb)
+	return transform(path, val, &postorderTransformer{cb})
 }
 
-func transform(path Path, val Value, cb func(Path, Value) (Value, error)) (Value, error) {
+// TransformWithTransformer allows the caller to more closely control the
+// traversal used for transformation. See the documentation for Transformer for
+// more details.
+func TransformWithTransformer(val Value, t Transformer) (Value, error) {
+	var path Path
+	return transform(path, val, t)
+}
+
+func transform(path Path, val Value, t Transformer) (Value, error) {
+	val, err := t.Enter(path, val)
+	if err != nil {
+		return DynamicVal, err
+	}
+
 	ty := val.Type()
 	var newVal Value
+
+	// We need to peel off any marks here so that we can dig around
+	// inside any collection values. We'll reapply these to any
+	// new collections we construct, but the transformer's Exit
+	// method gets the final say on what to do with those.
+	rawVal, marks := val.Unmark()
 
 	switch {
 
 	case val.IsNull() || !val.IsKnown():
-		// Can't recurse into null or unknown values, regardless of type
+		// Can't recurse into null regardless of type
 		newVal = val
 
+	case !val.IsKnown():
+		// We recurse into unknown values in only one special case: if there
+		// are nested marks that therefore need to be reported as belonging
+		// to an "unknown-tailed" path. In this situation there isn't actually
+		// any real value and so we use DynamicVal as a placeholder, and just
+		// discard everything except the marks from the result.
+		if nestedMarks := val.unknownValueNestedMarks(); len(marks) != 0 {
+			path := append(path, UnknownNestedSteps{})
+			transformedV, err := transform(path, DynamicVal.WithMarks(nestedMarks), t)
+			if err != nil {
+				return DynamicVal, err
+			}
+			transformedV, newMarks := transformedV.UnmarkDeep()
+			maps.Copy(newMarks, marks)
+			newNestedMarks := transformedV.unknownValueNestedMarks()
+			// We'll reconstruct the unknown value from raw parts directly
+			// here so that we can preserve the type and any refinements
+			// that the transformer decided for the main unknown value.
+			newVal = val.unknownWithNewNestedMarks(newNestedMarks)
+		} else {
+			newVal = val
+		}
+
 	case ty.IsListType() || ty.IsSetType() || ty.IsTupleType():
-		l := val.LengthInt()
+		l := rawVal.LengthInt()
 		switch l {
 		case 0:
 			// No deep transform for an empty sequence
 			newVal = val
 		default:
 			elems := make([]Value, 0, l)
-			for it := val.ElementIterator(); it.Next(); {
+			for it := rawVal.ElementIterator(); it.Next(); {
 				kv, ev := it.Element()
 				path := append(path, IndexStep{
 					Key: kv,
 				})
-				newEv, err := transform(path, ev, cb)
+				newEv, err := transform(path, ev, t)
 				if err != nil {
 					return DynamicVal, err
 				}
@@ -120,36 +240,36 @@ func transform(path Path, val Value, cb func(Path, Value) (Value, error)) (Value
 			}
 			switch {
 			case ty.IsListType():
-				newVal = ListVal(elems)
+				newVal = ListVal(elems).WithMarks(marks)
 			case ty.IsSetType():
-				newVal = SetVal(elems)
+				newVal = SetVal(elems).WithMarks(marks)
 			case ty.IsTupleType():
-				newVal = TupleVal(elems)
+				newVal = TupleVal(elems).WithMarks(marks)
 			default:
 				panic("unknown sequence type") // should never happen because of the case we are in
 			}
 		}
 
 	case ty.IsMapType():
-		l := val.LengthInt()
+		l := rawVal.LengthInt()
 		switch l {
 		case 0:
 			// No deep transform for an empty map
 			newVal = val
 		default:
 			elems := make(map[string]Value)
-			for it := val.ElementIterator(); it.Next(); {
+			for it := rawVal.ElementIterator(); it.Next(); {
 				kv, ev := it.Element()
 				path := append(path, IndexStep{
 					Key: kv,
 				})
-				newEv, err := transform(path, ev, cb)
+				newEv, err := transform(path, ev, t)
 				if err != nil {
 					return DynamicVal, err
 				}
 				elems[kv.AsString()] = newEv
 			}
-			newVal = MapVal(elems)
+			newVal = MapVal(elems).WithMarks(marks)
 		}
 
 	case ty.IsObjectType():
@@ -161,22 +281,26 @@ func transform(path Path, val Value, cb func(Path, Value) (Value, error)) (Value
 			atys := ty.AttributeTypes()
 			newAVs := make(map[string]Value)
 			for name := range atys {
-				av := val.GetAttr(name)
+				av := rawVal.GetAttr(name)
 				path := append(path, GetAttrStep{
 					Name: name,
 				})
-				newAV, err := transform(path, av, cb)
+				newAV, err := transform(path, av, t)
 				if err != nil {
 					return DynamicVal, err
 				}
 				newAVs[name] = newAV
 			}
-			newVal = ObjectVal(newAVs)
+			newVal = ObjectVal(newAVs).WithMarks(marks)
 		}
 
 	default:
 		newVal = val
 	}
 
-	return cb(path, newVal)
+	newVal, err = t.Exit(path, newVal)
+	if err != nil {
+		return DynamicVal, err
+	}
+	return newVal, err
 }

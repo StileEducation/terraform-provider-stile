@@ -7,6 +7,21 @@ import (
 	"time"
 )
 
+// The ABAC status of the general purpose bucket. When ABAC is enabled for the
+// general purpose bucket, you can use tags to manage access to the general purpose
+// buckets as well as for cost tracking purposes. When ABAC is disabled for the
+// general purpose buckets, you can only use tags for cost tracking purposes. For
+// more information, see [Using tags with S3 general purpose buckets].
+//
+// [Using tags with S3 general purpose buckets]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/buckets-tagging.html
+type AbacStatus struct {
+
+	// The ABAC status of the general purpose bucket.
+	Status BucketAbacStatus
+
+	noSmithyDocumentSerde
+}
+
 // Specifies the days since the initiation of an incomplete multipart upload that
 // Amazon S3 will wait before permanently removing all parts of the upload. For
 // more information, see [Aborting Incomplete Multipart Uploads Using a Bucket Lifecycle Configuration]in the Amazon S3 User Guide.
@@ -176,8 +191,166 @@ type AnalyticsS3BucketDestination struct {
 	noSmithyDocumentSerde
 }
 
+// Describes a single annotation attached to an object, including its name, last
+// modified time, size, ETag, checksum algorithm, and replication status. Returned
+// in the response from ListObjectAnnotations .
+type AnnotationEntry struct {
+
+	// The name of the annotation.
+	//
+	// This member is required.
+	AnnotationName *string
+
+	// The date and time the annotation was last modified.
+	//
+	// This member is required.
+	LastModified *time.Time
+
+	// The size of the annotation payload, in bytes.
+	//
+	// This member is required.
+	Size *int64
+
+	// The checksum algorithm used for the annotation.
+	ChecksumAlgorithm []ChecksumAlgorithm
+
+	// The entity tag of the annotation.
+	ETag *string
+
+	// The replication status of the annotation.
+	ReplicationStatus ReplicationStatus
+
+	noSmithyDocumentSerde
+}
+
+// Specifies the configuration for the annotation table associated with a bucket's
+// Amazon S3 Metadata configuration. The annotation table is an Iceberg table that
+// records annotation events for objects in the bucket.
+type AnnotationTableConfiguration struct {
+
+	// The state of the annotation table. Valid values are ENABLED and DISABLED .
+	//
+	// This member is required.
+	ConfigurationState AnnotationConfigurationState
+
+	//  The encryption settings for an S3 Metadata journal table or inventory table
+	// configuration.
+	EncryptionConfiguration *MetadataTableEncryptionConfiguration
+
+	// The ARN of the IAM role used to manage the annotation table.
+	Role *string
+
+	noSmithyDocumentSerde
+}
+
+// Contains the current state of the annotation table associated with a bucket's
+// Amazon S3 Metadata configuration, including its provisioning status and
+// identifiers.
+type AnnotationTableConfigurationResult struct {
+
+	// The current configuration state of the annotation table.
+	//
+	// This member is required.
+	ConfigurationState AnnotationConfigurationState
+
+	//  If an S3 Metadata V1 CreateBucketMetadataTableConfiguration or V2
+	// CreateBucketMetadataConfiguration request succeeds, but S3 Metadata was unable
+	// to create the table, this structure contains the error code and error message.
+	//
+	// If you created your S3 Metadata configuration before July 15, 2025, we
+	// recommend that you delete and re-create your configuration by using [CreateBucketMetadataConfiguration]so that you
+	// can expire journal table records and create a live inventory table.
+	//
+	// [CreateBucketMetadataConfiguration]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateBucketMetadataConfiguration.html
+	Error *ErrorDetails
+
+	// The ARN of the IAM role associated with the annotation table.
+	Role *string
+
+	// The ARN of the annotation table.
+	TableArn *string
+
+	// The name of the annotation table.
+	TableName *string
+
+	// The provisioning status of the annotation table. Possible values: CREATING ,
+	// BACKFILLING , ACTIVE , FAILED .
+	TableStatus *string
+
+	noSmithyDocumentSerde
+}
+
+// Specifies updates to apply to the annotation table configuration. Used as the
+// request body for UpdateBucketMetadataAnnotationTableConfiguration .
+type AnnotationTableConfigurationUpdates struct {
+
+	// The new configuration state to apply.
+	//
+	// This member is required.
+	ConfigurationState AnnotationConfigurationState
+
+	//  The encryption settings for an S3 Metadata journal table or inventory table
+	// configuration.
+	EncryptionConfiguration *MetadataTableEncryptionConfiguration
+
+	// The new IAM role ARN to apply.
+	Role *string
+
+	noSmithyDocumentSerde
+}
+
+// A bucket-level setting for Amazon S3 general purpose buckets used to prevent
+// the upload of new objects encrypted with the specified server-side encryption
+// type. For example, blocking an encryption type will block PutObject , CopyObject
+// , PostObject , multipart upload, and replication requests to the bucket for
+// objects with the specified encryption type. However, you can continue to read
+// and list any pre-existing objects already encrypted with the specified
+// encryption type. For more information, see [Blocking or unblocking SSE-C for a general purpose bucket].
+//
+// This data type is used with the following actions:
+//
+// [PutBucketEncryption]
+//
+// [GetBucketEncryption]
+//
+// [DeleteBucketEncryption]
+//
+// Permissions You must have the s3:PutEncryptionConfiguration permission to block
+// or unblock an encryption type for a bucket.
+//
+// You must have the s3:GetEncryptionConfiguration permission to view a bucket's
+// encryption type.
+//
+// [GetBucketEncryption]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetBucketEncryption.html
+// [DeleteBucketEncryption]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteBucketEncryption.html
+// [PutBucketEncryption]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketEncryption.html
+// [Blocking or unblocking SSE-C for a general purpose bucket]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/blocking-unblocking-s3-c-encryption-gpb.html
+type BlockedEncryptionTypes struct {
+
+	// The object encryption type that you want to block or unblock for an Amazon S3
+	// general purpose bucket.
+	//
+	// Currently, this parameter only supports blocking or unblocking server side
+	// encryption with customer-provided keys (SSE-C). For more information about
+	// SSE-C, see [Using server-side encryption with customer-provided keys (SSE-C)].
+	//
+	// [Using server-side encryption with customer-provided keys (SSE-C)]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerSideEncryptionCustomerKeys.html
+	EncryptionType []EncryptionType
+
+	noSmithyDocumentSerde
+}
+
 // In terms of implementation, a Bucket is a resource.
 type Bucket struct {
+
+	// The Amazon Resource Name (ARN) of the S3 bucket. ARNs uniquely identify Amazon
+	// Web Services resources across all of Amazon Web Services.
+	//
+	// This parameter is only supported for S3 directory buckets. For more
+	// information, see [Using tags with directory buckets].
+	//
+	// [Using tags with directory buckets]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-buckets-tagging.html
+	BucketArn *string
 
 	// BucketRegion indicates the Amazon Web Services region where the bucket is
 	// located. If the request contains at least one valid parameter, it is included in
@@ -242,49 +415,99 @@ type BucketLoggingStatus struct {
 // Contains all the possible checksum or digest values for an object.
 type Checksum struct {
 
-	// The base64-encoded, 32-bit CRC-32 checksum of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
+	// The Base64 encoded, 32-bit CRC32 checksum of the object. This checksum is only
+	// present if the checksum was uploaded with the object. When you use an API
+	// operation on an object that was uploaded using multipart uploads, this value may
+	// not be a direct checksum value of the full object. Instead, it's a calculation
+	// based on the checksum values of each individual part. For more information about
+	// how checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
 	// Guide.
 	//
 	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
 	ChecksumCRC32 *string
 
-	// The base64-encoded, 32-bit CRC-32C checksum of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
+	// The Base64 encoded, 32-bit CRC32C checksum of the object. This checksum is only
+	// present if the checksum was uploaded with the object. When you use an API
+	// operation on an object that was uploaded using multipart uploads, this value may
+	// not be a direct checksum value of the full object. Instead, it's a calculation
+	// based on the checksum values of each individual part. For more information about
+	// how checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
 	// Guide.
 	//
 	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
 	ChecksumCRC32C *string
 
-	// The base64-encoded, 160-bit SHA-1 digest of the object. This will only be
-	// present if it was uploaded with the object. When you use the API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
+	// The Base64 encoded, 64-bit CRC64NVME checksum of the object. This checksum is
+	// present if the object was uploaded with the CRC64NVME checksum algorithm, or if
+	// the object was uploaded without a checksum (and Amazon S3 added the default
+	// checksum, CRC64NVME , to the uploaded object). For more information, see [Checking object integrity] in
+	// the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumCRC64NVME *string
+
+	// The Base64 encoded, 128-bit MD5 digest of the object. This checksum is present
+	// if the object was uploaded with the MD5 checksum algorithm. For more
+	// information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumMD5 *string
+
+	// The Base64 encoded, 160-bit SHA1 digest of the object. This checksum is only
+	// present if the checksum was uploaded with the object. When you use the API
+	// operation on an object that was uploaded using multipart uploads, this value may
+	// not be a direct checksum value of the full object. Instead, it's a calculation
+	// based on the checksum values of each individual part. For more information about
+	// how checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
 	// Guide.
 	//
 	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
 	ChecksumSHA1 *string
 
-	// The base64-encoded, 256-bit SHA-256 digest of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
+	// The Base64 encoded, 256-bit SHA256 digest of the object. This checksum is only
+	// present if the checksum was uploaded with the object. When you use an API
+	// operation on an object that was uploaded using multipart uploads, this value may
+	// not be a direct checksum value of the full object. Instead, it's a calculation
+	// based on the checksum values of each individual part. For more information about
+	// how checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
 	// Guide.
 	//
 	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
 	ChecksumSHA256 *string
+
+	// The Base64 encoded, 512-bit SHA512 digest of the object. This checksum is
+	// present if the object was uploaded with the SHA512 checksum algorithm. For more
+	// information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumSHA512 *string
+
+	// The checksum type that is used to calculate the object’s checksum value. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumType ChecksumType
+
+	// The Base64 encoded, 128-bit XXHASH128 checksum of the object. This checksum is
+	// present if the object was uploaded with the XXHASH128 checksum algorithm. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH128 *string
+
+	// The Base64 encoded, 64-bit XXHASH3 checksum of the object. This checksum is
+	// present if the object was uploaded with the XXHASH3 checksum algorithm. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH3 *string
+
+	// The Base64 encoded, 64-bit XXHASH64 checksum of the object. This checksum is
+	// present if the object was uploaded with the XXHASH64 checksum algorithm. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH64 *string
 
 	noSmithyDocumentSerde
 }
@@ -317,49 +540,75 @@ type CompletedMultipartUpload struct {
 // Details of the parts that were uploaded.
 type CompletedPart struct {
 
-	// The base64-encoded, 32-bit CRC-32 checksum of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 32-bit CRC32 checksum of the part. This checksum is present
+	// if the multipart upload request was created with the CRC32 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumCRC32 *string
 
-	// The base64-encoded, 32-bit CRC-32C checksum of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 32-bit CRC32C checksum of the part. This checksum is
+	// present if the multipart upload request was created with the CRC32C checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumCRC32C *string
 
-	// The base64-encoded, 160-bit SHA-1 digest of the object. This will only be
-	// present if it was uploaded with the object. When you use the API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 64-bit CRC64NVME checksum of the part. This checksum is
+	// present if the multipart upload request was created with the CRC64NVME checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumCRC64NVME *string
+
+	// The Base64 encoded, 128-bit MD5 digest of the part. This checksum is present if
+	// the multipart upload request was created with the MD5 checksum algorithm. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumMD5 *string
+
+	// The Base64 encoded, 160-bit SHA1 checksum of the part. This checksum is present
+	// if the multipart upload request was created with the SHA1 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumSHA1 *string
 
-	// The base64-encoded, 256-bit SHA-256 digest of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 256-bit SHA256 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the SHA256 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumSHA256 *string
+
+	// The Base64 encoded, 512-bit SHA512 digest of the part. This checksum is present
+	// if the multipart upload request was created with the SHA512 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumSHA512 *string
+
+	// The Base64 encoded, 128-bit XXHASH128 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH128 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH128 *string
+
+	// The Base64 encoded, 64-bit XXHASH3 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH3 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH3 *string
+
+	// The Base64 encoded, 64-bit XXHASH64 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH64 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH64 *string
 
 	// Entity tag returned when the part was uploaded.
 	ETag *string
@@ -418,33 +667,83 @@ type ContinuationEvent struct {
 // Container for all response elements.
 type CopyObjectResult struct {
 
-	// The base64-encoded, 32-bit CRC-32 checksum of the object. This will only be
-	// present if it was uploaded with the object. For more information, see [Checking object integrity]in the
-	// Amazon S3 User Guide.
+	// The Base64 encoded, 32-bit CRC32 checksum of the object. This checksum is only
+	// present if the checksum was uploaded with the object. For more information, see [Checking object integrity]
+	// in the Amazon S3 User Guide.
 	//
 	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumCRC32 *string
 
-	// The base64-encoded, 32-bit CRC-32C checksum of the object. This will only be
-	// present if it was uploaded with the object. For more information, see [Checking object integrity]in the
-	// Amazon S3 User Guide.
+	// The Base64 encoded, 32-bit CRC32C checksum of the object. This checksum is only
+	// present if the checksum was uploaded with the object. For more information, see [Checking object integrity]
+	// in the Amazon S3 User Guide.
 	//
 	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumCRC32C *string
 
-	// The base64-encoded, 160-bit SHA-1 digest of the object. This will only be
-	// present if it was uploaded with the object. For more information, see [Checking object integrity]in the
-	// Amazon S3 User Guide.
+	// The Base64 encoded, 64-bit CRC64NVME checksum of the object. This checksum is
+	// present if the object being copied was uploaded with the CRC64NVME checksum
+	// algorithm, or if the object was uploaded without a checksum (and Amazon S3 added
+	// the default checksum, CRC64NVME , to the uploaded object). For more information,
+	// see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumCRC64NVME *string
+
+	// The Base64 encoded, 128-bit MD5 digest of the object. This checksum is only
+	// present if the object was uploaded with the MD5 checksum algorithm. For more
+	// information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumMD5 *string
+
+	// The Base64 encoded, 160-bit SHA1 digest of the object. This checksum is only
+	// present if the checksum was uploaded with the object. For more information, see [Checking object integrity]
+	// in the Amazon S3 User Guide.
 	//
 	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumSHA1 *string
 
-	// The base64-encoded, 256-bit SHA-256 digest of the object. This will only be
-	// present if it was uploaded with the object. For more information, see [Checking object integrity]in the
-	// Amazon S3 User Guide.
+	// The Base64 encoded, 256-bit SHA256 digest of the object. This checksum is only
+	// present if the checksum was uploaded with the object. For more information, see [Checking object integrity]
+	// in the Amazon S3 User Guide.
 	//
 	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumSHA256 *string
+
+	// The Base64 encoded, 512-bit SHA512 digest of the object. This checksum is only
+	// present if the object was uploaded with the SHA512 checksum algorithm. For more
+	// information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumSHA512 *string
+
+	// The checksum type that is used to calculate the object’s checksum value. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumType ChecksumType
+
+	// The Base64 encoded, 128-bit XXHASH128 checksum of the object. This checksum is
+	// only present if the object was uploaded with the XXHASH128 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH128 *string
+
+	// The Base64 encoded, 64-bit XXHASH3 checksum of the object. This checksum is
+	// only present if the object was uploaded with the XXHASH3 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH3 *string
+
+	// The Base64 encoded, 64-bit XXHASH64 checksum of the object. This checksum is
+	// only present if the object was uploaded with the XXHASH64 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH64 *string
 
 	// Returns the ETag of the new object. The ETag reflects only changes to the
 	// contents of an object, not its metadata.
@@ -459,49 +758,75 @@ type CopyObjectResult struct {
 // Container for all response elements.
 type CopyPartResult struct {
 
-	// The base64-encoded, 32-bit CRC-32 checksum of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 32-bit CRC32 checksum of the part. This checksum is present
+	// if the multipart upload request was created with the CRC32 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumCRC32 *string
 
-	// The base64-encoded, 32-bit CRC-32C checksum of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 32-bit CRC32C checksum of the part. This checksum is
+	// present if the multipart upload request was created with the CRC32C checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumCRC32C *string
 
-	// The base64-encoded, 160-bit SHA-1 digest of the object. This will only be
-	// present if it was uploaded with the object. When you use the API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 64-bit CRC64NVME checksum of the part. This checksum is
+	// present if the multipart upload request was created with the CRC64NVME checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumCRC64NVME *string
+
+	// The Base64 encoded, 128-bit MD5 digest of the part. This checksum is present if
+	// the multipart upload request was created with the MD5 checksum algorithm. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumMD5 *string
+
+	// The Base64 encoded, 160-bit SHA1 digest of the part. This checksum is present
+	// if the multipart upload request was created with the SHA1 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumSHA1 *string
 
-	// The base64-encoded, 256-bit SHA-256 digest of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 256-bit SHA256 digest of the part. This checksum is present
+	// if the multipart upload request was created with the SHA256 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumSHA256 *string
+
+	// The Base64 encoded, 512-bit SHA512 digest of the part. This checksum is present
+	// if the multipart upload request was created with the SHA512 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumSHA512 *string
+
+	// The Base64 encoded, 128-bit XXHASH128 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH128 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH128 *string
+
+	// The Base64 encoded, 64-bit XXHASH3 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH3 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH3 *string
+
+	// The Base64 encoded, 64-bit XXHASH64 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH64 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH64 *string
 
 	// Entity tag of the object.
 	ETag *string
@@ -571,30 +896,46 @@ type CreateBucketConfiguration struct {
 
 	// Specifies the location where the bucket will be created.
 	//
-	// Directory buckets - The location type is Availability Zone or Local Zone. When
-	// the location type is Local Zone, your Local Zone must be in opt-in status.
-	// Otherwise, you get an HTTP 400 Bad Request error with the error code Access
-	// denied . To learn more about opt-in Local Zones, see [Opt-in Dedicated Local Zones]in the Amazon S3 User
-	// Guide.
+	// Directory buckets - The location type is Availability Zone or Local Zone. To
+	// use the Local Zone location type, your account must be enabled for Local Zones.
+	// Otherwise, you get an HTTP 403 Forbidden error with the error code AccessDenied
+	// . To learn more, see [Enable accounts for Local Zones]in the Amazon S3 User Guide.
 	//
 	// This functionality is only supported by directory buckets.
 	//
-	// [Opt-in Dedicated Local Zones]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/opt-in-directory-bucket-lz.html
+	// [Enable accounts for Local Zones]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/opt-in-directory-bucket-lz.html
 	Location *LocationInfo
 
 	// Specifies the Region where the bucket will be created. You might choose a
 	// Region to optimize latency, minimize costs, or address regulatory requirements.
 	// For example, if you reside in Europe, you will probably find it advantageous to
-	// create buckets in the Europe (Ireland) Region. For more information, see [Accessing a bucket]in the
-	// Amazon S3 User Guide.
+	// create buckets in the Europe (Ireland) Region.
 	//
 	// If you don't specify a Region, the bucket is created in the US East (N.
-	// Virginia) Region (us-east-1) by default.
+	// Virginia) Region (us-east-1) by default. Configurations using the value EU will
+	// create a bucket in eu-west-1 .
+	//
+	// For a list of the valid values for all of the Amazon Web Services Regions, see [Regions and Endpoints].
 	//
 	// This functionality is not supported for directory buckets.
 	//
-	// [Accessing a bucket]: https://docs.aws.amazon.com/AmazonS3/latest/dev/UsingBucket.html#access-bucket-intro
+	// [Regions and Endpoints]: https://docs.aws.amazon.com/general/latest/gr/rande.html#s3_region
 	LocationConstraint BucketLocationConstraint
+
+	// An array of tags that you can apply to the bucket that you're creating. Tags
+	// are key-value pairs of metadata used to categorize and organize your buckets,
+	// track costs, and control access.
+	//
+	// You must have the s3:TagResource permission to create a general purpose bucket
+	// with tags or the s3express:TagResource permission to create a directory bucket
+	// with tags.
+	//
+	// When creating buckets with tags, note that tag-based conditions using
+	// aws:ResourceTag and s3:BucketTag condition keys are applicable only after ABAC
+	// is enabled on the bucket. To learn more, see [Enabling ABAC in general purpose buckets].
+	//
+	// [Enabling ABAC in general purpose buckets]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/buckets-tagging-enable-abac.html
+	Tags []Tag
 
 	noSmithyDocumentSerde
 }
@@ -698,6 +1039,11 @@ type DefaultRetention struct {
 	// Must be used with Mode .
 	Days *int32
 
+	// The default event hold duration to be applied to new objects placed in the
+	// specified bucket. When configured, new objects will automatically have an event
+	// hold enabled with this duration.
+	DefaultEventHold *EventHoldDuration
+
 	// The default Object Lock retention mode you want to apply to new objects placed
 	// in the specified bucket. Must be used with either Days or Years .
 	Mode ObjectLockRetentionMode
@@ -705,6 +1051,23 @@ type DefaultRetention struct {
 	// The number of years that you want to specify for the default retention period.
 	// Must be used with Mode .
 	Years *int32
+
+	noSmithyDocumentSerde
+}
+
+// The configuration that specifies the default storage class of the general
+// purpose bucket. Amazon S3 applies the default storage class to new objects that
+// you write to the bucket without the x-amz-storage-class request header. For
+// more information, see [Setting the default storage class for a bucket]in the Amazon S3 User Guide.
+//
+// [Setting the default storage class for a bucket]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html
+type DefaultStorageClassConfiguration struct {
+
+	// The default storage class of the general purpose bucket. Valid values are
+	// STANDARD and INTELLIGENT_TIERING .
+	//
+	// This member is required.
+	DefaultStorageClass BucketDefaultStorageClass
 
 	noSmithyDocumentSerde
 }
@@ -735,9 +1098,11 @@ type DeletedObject struct {
 	// Indicates whether the specified object version that was permanently deleted was
 	// (true) or was not (false) a delete marker before deletion. In a simple DELETE,
 	// this header indicates whether (true) or not (false) the current version of the
-	// object is a delete marker.
+	// object is a delete marker. To learn more about delete markers, see [Working with delete markers].
 	//
 	// This functionality is not supported for directory buckets.
+	//
+	// [Working with delete markers]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/DeleteMarker.html
 	DeleteMarker *bool
 
 	// The version ID of the delete marker created as a result of the DELETE
@@ -771,7 +1136,7 @@ type DeleteMarkerEntry struct {
 	// Date and time when the object was last modified.
 	LastModified *time.Time
 
-	// The account that created the delete marker.>
+	// The account that created the delete marker.
 	Owner *Owner
 
 	// Version ID of an object.
@@ -782,10 +1147,10 @@ type DeleteMarkerEntry struct {
 
 // Specifies whether Amazon S3 replicates delete markers. If you specify a Filter
 // in your replication configuration, you must also include a
-// DeleteMarkerReplication element. If your Filter includes a Tag element, the
-// DeleteMarkerReplication Status must be set to Disabled, because Amazon S3 does
-// not support replicating delete markers for tag-based rules. For an example
-// configuration, see [Basic Rule Configuration].
+// DeleteMarkerReplication element. If your Filter includes a Tag element,
+// including within a Not or Or element, the DeleteMarkerReplication Status must
+// be set to Disabled, because Amazon S3 does not support replicating delete
+// markers for tag-based rules. For an example configuration, see [Basic Rule Configuration].
 //
 // For more information about delete marker replication, see [Basic Rule Configuration].
 //
@@ -850,8 +1215,31 @@ type Destination struct {
 	// For valid values, see the StorageClass element of the [PUT Bucket replication] action in the Amazon S3
 	// API Reference.
 	//
+	// FSX_OPENZFS is not an accepted value when replicating objects.
+	//
 	// [PUT Bucket replication]: https://docs.aws.amazon.com/AmazonS3/latest/API/RESTBucketPUTreplication.html
 	StorageClass StorageClass
+
+	noSmithyDocumentSerde
+}
+
+// The destination information for the S3 Metadata configuration.
+type DestinationResult struct {
+
+	//  The Amazon Resource Name (ARN) of the table bucket where the metadata
+	// configuration is stored.
+	TableBucketArn *string
+
+	//  The type of the table bucket where the metadata configuration is stored. The
+	// aws value indicates an Amazon Web Services managed table bucket, and the
+	// customer value indicates a customer-managed table bucket. V2 metadata
+	// configurations are stored in Amazon Web Services managed table buckets, and V1
+	// metadata configurations are stored in customer-managed table buckets.
+	TableBucketType S3TablesBucketType
+
+	//  The namespace in the table bucket where the metadata tables for a metadata
+	// configuration are stored.
+	TableNamespace *string
 
 	noSmithyDocumentSerde
 }
@@ -899,6 +1287,10 @@ type EncryptionConfiguration struct {
 	// [Asymmetric keys in Amazon Web Services KMS]: https://docs.aws.amazon.com/kms/latest/developerguide/symmetric-asymmetric.html
 	ReplicaKmsKeyID *string
 
+	// Specifies whether Amazon S3 uses the related multi-Region KMS key in the
+	// destination Amazon Web Services Region to encrypt the replica.
+	UseSourceMultiRegionKey *UseSourceMultiRegionKey
+
 	noSmithyDocumentSerde
 }
 
@@ -909,7 +1301,11 @@ type EndEvent struct {
 	noSmithyDocumentSerde
 }
 
+// For information about using the Amazon S3 API—including error handling—see the [Amazon S3 Developer Guide].
+//
 // Container for all error elements.
+//
+// [Amazon S3 Developer Guide]: https://docs.aws.amazon.com/AmazonS3/latest/developerguide/Welcome.html
 type Error struct {
 
 	// The error code is a string that uniquely identifies an error condition. It is
@@ -923,8 +1319,6 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 403 Forbidden
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: AccountProblem
 	//
 	//   - Description: There is a problem with your Amazon Web Services account that
@@ -933,8 +1327,6 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 403 Forbidden
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: AllAccessDisabled
 	//
 	//   - Description: All access to this Amazon S3 resource has been disabled.
@@ -942,16 +1334,12 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 403 Forbidden
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: AmbiguousGrantByEmailAddress
 	//
 	//   - Description: The email address you provided is associated with more than
 	//   one account.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: AuthorizationHeaderMalformed
 	//
@@ -967,8 +1355,6 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: BucketAlreadyExists
 	//
 	//   - Description: The requested bucket name is not available. The bucket
@@ -976,8 +1362,6 @@ type Error struct {
 	//   and try again.
 	//
 	//   - HTTP Status Code: 409 Conflict
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: BucketAlreadyOwnedByYou
 	//
@@ -989,23 +1373,17 @@ type Error struct {
 	//
 	//   - Code: 409 Conflict (in all Regions except the North Virginia Region)
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: BucketNotEmpty
 	//
 	//   - Description: The bucket you tried to delete is not empty.
 	//
 	//   - HTTP Status Code: 409 Conflict
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: CredentialsNotSupported
 	//
 	//   - Description: This request does not support credentials.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: CrossLocationLoggingProhibited
 	//
@@ -1014,8 +1392,6 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 403 Forbidden
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: EntityTooSmall
 	//
 	//   - Description: Your proposed upload is smaller than the minimum allowed
@@ -1023,23 +1399,17 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: EntityTooLarge
 	//
 	//   - Description: Your proposed upload exceeds the maximum allowed object size.
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: ExpiredToken
 	//
 	//   - Description: The provided token has expired.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: IllegalVersioningConfigurationException
 	//
@@ -1048,8 +1418,6 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: IncompleteBody
 	//
 	//   - Description: You did not provide the number of bytes specified by the
@@ -1057,15 +1425,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: IncorrectNumberOfFilesInPostRequest
 	//
 	//   - Description: POST requires exactly one file upload per request.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: InlineDataTooLarge
 	//
@@ -1073,15 +1437,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: InternalError
 	//
 	//   - Description: We encountered an internal error. Please try again.
 	//
 	//   - HTTP Status Code: 500 Internal Server Error
-	//
-	//   - SOAP Fault Code Prefix: Server
 	//
 	//   - Code: InvalidAccessKeyId
 	//
@@ -1090,15 +1450,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 403 Forbidden
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: InvalidAddressingHeader
 	//
 	//   - Description: You must specify the Anonymous role.
 	//
 	//   - HTTP Status Code: N/A
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: InvalidArgument
 	//
@@ -1106,15 +1462,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: InvalidBucketName
 	//
 	//   - Description: The specified bucket is not valid.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: InvalidBucketState
 	//
@@ -1122,15 +1474,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 409 Conflict
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: InvalidDigest
 	//
 	//   - Description: The Content-MD5 you specified is not valid.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: InvalidEncryptionAlgorithmError
 	//
@@ -1139,8 +1487,6 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: InvalidLocationConstraint
 	//
 	//   - Description: The specified location constraint is not valid. For more
@@ -1148,15 +1494,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: InvalidObjectState
 	//
 	//   - Description: The action is not valid for the current state of the object.
 	//
 	//   - HTTP Status Code: 403 Forbidden
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: InvalidPart
 	//
@@ -1166,16 +1508,12 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: InvalidPartOrder
 	//
 	//   - Description: The list of parts was not in ascending order. Parts list must
 	//   be specified in order by part number.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: InvalidPayer
 	//
@@ -1184,8 +1522,6 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 403 Forbidden
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: InvalidPolicyDocument
 	//
 	//   - Description: The content of the form does not meet the conditions specified
@@ -1193,15 +1529,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: InvalidRange
 	//
 	//   - Description: The requested range cannot be satisfied.
 	//
 	//   - HTTP Status Code: 416 Requested Range Not Satisfiable
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: InvalidRequest
 	//
@@ -1210,14 +1542,6 @@ type Error struct {
 	//   - HTTP Status Code: 400 Bad Request
 	//
 	//   - Code: N/A
-	//
-	//   - Code: InvalidRequest
-	//
-	//   - Description: SOAP requests must be made over an HTTPS connection.
-	//
-	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: InvalidRequest
 	//
@@ -1286,23 +1610,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 403 Forbidden
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
-	//   - Code: InvalidSOAPRequest
-	//
-	//   - Description: The SOAP request body is invalid.
-	//
-	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: InvalidStorageClass
 	//
 	//   - Description: The storage class you specified is not valid.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: InvalidTargetBucketForLogging
 	//
@@ -1311,15 +1623,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: InvalidToken
 	//
 	//   - Description: The provided token is malformed or otherwise invalid.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: InvalidURI
 	//
@@ -1327,15 +1635,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: KeyTooLongError
 	//
 	//   - Description: Your key is too long.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: MalformedACLError
 	//
@@ -1344,16 +1648,12 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: MalformedPOSTRequest
 	//
 	//   - Description: The body of your POST request is not well-formed
 	//   multipart/form-data.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: MalformedXML
 	//
@@ -1364,15 +1664,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: MaxMessageLengthExceeded
 	//
 	//   - Description: Your request was too big.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: MaxPostPreDataLengthExceededError
 	//
@@ -1381,15 +1677,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: MetadataTooLarge
 	//
 	//   - Description: Your metadata headers exceed the maximum allowed metadata size.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: MethodNotAllowed
 	//
@@ -1397,23 +1689,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 405 Method Not Allowed
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
-	//   - Code: MissingAttachment
-	//
-	//   - Description: A SOAP attachment was expected, but none were found.
-	//
-	//   - HTTP Status Code: N/A
-	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: MissingContentLength
 	//
 	//   - Description: You must provide the Content-Length HTTP header.
 	//
 	//   - HTTP Status Code: 411 Length Required
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: MissingRequestBodyError
 	//
@@ -1422,23 +1702,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
-	//   - Code: MissingSecurityElement
-	//
-	//   - Description: The SOAP 1.1 request is missing a security element.
-	//
-	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: MissingSecurityHeader
 	//
 	//   - Description: Your request is missing a required header.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: NoLoggingStatusForKey
 	//
@@ -1447,15 +1715,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: NoSuchBucket
 	//
 	//   - Description: The specified bucket does not exist.
 	//
 	//   - HTTP Status Code: 404 Not Found
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: NoSuchBucketPolicy
 	//
@@ -1463,23 +1727,17 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 404 Not Found
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: NoSuchKey
 	//
 	//   - Description: The specified key does not exist.
 	//
 	//   - HTTP Status Code: 404 Not Found
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: NoSuchLifecycleConfiguration
 	//
 	//   - Description: The lifecycle configuration does not exist.
 	//
 	//   - HTTP Status Code: 404 Not Found
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: NoSuchUpload
 	//
@@ -1488,8 +1746,6 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 404 Not Found
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: NoSuchVersion
 	//
 	//   - Description: Indicates that the version ID specified in the request does
@@ -1497,16 +1753,12 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 404 Not Found
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: NotImplemented
 	//
 	//   - Description: A header you provided implies functionality that is not
 	//   implemented.
 	//
 	//   - HTTP Status Code: 501 Not Implemented
-	//
-	//   - SOAP Fault Code Prefix: Server
 	//
 	//   - Code: NotSignedUp
 	//
@@ -1516,16 +1768,12 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 403 Forbidden
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: OperationAborted
 	//
 	//   - Description: A conflicting conditional action is currently in progress
 	//   against this resource. Try again.
 	//
 	//   - HTTP Status Code: 409 Conflict
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: PermanentRedirect
 	//
@@ -1534,15 +1782,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 301 Moved Permanently
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: PreconditionFailed
 	//
 	//   - Description: At least one of the preconditions you specified did not hold.
 	//
 	//   - HTTP Status Code: 412 Precondition Failed
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: Redirect
 	//
@@ -1550,23 +1794,17 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 307 Moved Temporarily
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: RestoreAlreadyInProgress
 	//
 	//   - Description: Object restore is already in progress.
 	//
 	//   - HTTP Status Code: 409 Conflict
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: RequestIsNotMultiPartContent
 	//
 	//   - Description: Bucket POST must be of the enclosure-type multipart/form-data.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: RequestTimeout
 	//
@@ -1575,8 +1813,6 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: RequestTimeTooSkewed
 	//
 	//   - Description: The difference between the request time and the server's time
@@ -1584,25 +1820,19 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 403 Forbidden
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: RequestTorrentOfBucketError
 	//
 	//   - Description: Requesting the torrent file of a bucket is not permitted.
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: SignatureDoesNotMatch
 	//
 	//   - Description: The request signature we calculated does not match the
 	//   signature you provided. Check your Amazon Web Services secret access key and
-	//   signing method. For more information, see [REST Authentication]and [SOAP Authentication]for details.
+	//   signing method. For more information, see [REST Authentication]for details.
 	//
 	//   - HTTP Status Code: 403 Forbidden
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: ServiceUnavailable
 	//
@@ -1610,15 +1840,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 503 Service Unavailable
 	//
-	//   - SOAP Fault Code Prefix: Server
-	//
 	//   - Code: SlowDown
 	//
 	//   - Description: Reduce your request rate.
 	//
 	//   - HTTP Status Code: 503 Slow Down
-	//
-	//   - SOAP Fault Code Prefix: Server
 	//
 	//   - Code: TemporaryRedirect
 	//
@@ -1626,15 +1852,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 307 Moved Temporarily
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: TokenRefreshRequired
 	//
 	//   - Description: The provided token must be refreshed.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: TooManyBuckets
 	//
@@ -1642,15 +1864,11 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: UnexpectedContent
 	//
 	//   - Description: This request does not support content.
 	//
 	//   - HTTP Status Code: 400 Bad Request
-	//
-	//   - SOAP Fault Code Prefix: Client
 	//
 	//   - Code: UnresolvableGrantByEmailAddress
 	//
@@ -1659,8 +1877,6 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	//   - Code: UserKeyMustBeSpecified
 	//
 	//   - Description: The bucket POST must contain the specified field name. If it
@@ -1668,13 +1884,10 @@ type Error struct {
 	//
 	//   - HTTP Status Code: 400 Bad Request
 	//
-	//   - SOAP Fault Code Prefix: Client
-	//
 	// [How to Select a Region for Your Buckets]: https://docs.aws.amazon.com/AmazonS3/latest/dev/UsingBucket.html#access-bucket-intro
 	// [Error responses]: https://docs.aws.amazon.com/AmazonS3/latest/API/ErrorResponses.html
 	// [REST Authentication]: https://docs.aws.amazon.com/AmazonS3/latest/dev/RESTAuthentication.html
 	// [Amazon S3]: http://aws.amazon.com/s3
-	// [SOAP Authentication]: https://docs.aws.amazon.com/AmazonS3/latest/dev/SOAPAuthentication.html
 	Code *string
 
 	// The error key.
@@ -1696,13 +1909,19 @@ type Error struct {
 	noSmithyDocumentSerde
 }
 
-//	If the CreateBucketMetadataTableConfiguration request succeeds, but S3
+//	If an S3 Metadata V1 CreateBucketMetadataTableConfiguration or V2
 //
-// Metadata was unable to create the table, this structure contains the error code
-// and error message.
+// CreateBucketMetadataConfiguration request succeeds, but S3 Metadata was unable
+// to create the table, this structure contains the error code and error message.
+//
+// If you created your S3 Metadata configuration before July 15, 2025, we
+// recommend that you delete and re-create your configuration by using [CreateBucketMetadataConfiguration]so that you
+// can expire journal table records and create a live inventory table.
+//
+// [CreateBucketMetadataConfiguration]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateBucketMetadataConfiguration.html
 type ErrorDetails struct {
 
-	//  If the CreateBucketMetadataTableConfiguration request succeeds, but S3
+	//  If the V1 CreateBucketMetadataTableConfiguration request succeeds, but S3
 	// Metadata was unable to create the table, this structure contains the error code.
 	// The possible error codes and error messages are as follows:
 	//
@@ -1736,9 +1955,57 @@ type ErrorDetails struct {
 	//   this Amazon Web Services Region and account. Create or choose a different table
 	//   bucket. To create a new metadata table, you must delete the metadata
 	//   configuration for this bucket, and then create a new metadata configuration.
+	//
+	// If the V2 CreateBucketMetadataConfiguration request succeeds, but S3 Metadata
+	// was unable to create the table, this structure contains the error code. The
+	// possible error codes and error messages are as follows:
+	//
+	//   - AccessDeniedCreatingResources - You don't have sufficient permissions to
+	//   create the required resources. Make sure that you have
+	//   s3tables:CreateTableBucket , s3tables:CreateNamespace , s3tables:CreateTable ,
+	//   s3tables:GetTable , s3tables:PutTablePolicy , kms:DescribeKey , and
+	//   s3tables:PutTableEncryption permissions. Additionally, ensure that the KMS key
+	//   used to encrypt the table still exists, is active and has a resource policy
+	//   granting access to the S3 service principals '
+	//   maintenance.s3tables.amazonaws.com ' and ' metadata.s3.amazonaws.com '. To
+	//   create a new metadata table, you must delete the metadata configuration for this
+	//   bucket, and then create a new metadata configuration.
+	//
+	//   - AccessDeniedWritingToTable - Unable to write to the metadata table because
+	//   of missing resource permissions. To fix the resource policy, Amazon S3 needs to
+	//   create a new metadata table. To create a new metadata table, you must delete the
+	//   metadata configuration for this bucket, and then create a new metadata
+	//   configuration.
+	//
+	//   - DestinationTableNotFound - The destination table doesn't exist. To create a
+	//   new metadata table, you must delete the metadata configuration for this bucket,
+	//   and then create a new metadata configuration.
+	//
+	//   - ServerInternalError - An internal error has occurred. To create a new
+	//   metadata table, you must delete the metadata configuration for this bucket, and
+	//   then create a new metadata configuration.
+	//
+	//   - JournalTableAlreadyExists - A journal table already exists in the Amazon Web
+	//   Services managed table bucket's namespace. Delete the journal table, and then
+	//   try again. To create a new metadata table, you must delete the metadata
+	//   configuration for this bucket, and then create a new metadata configuration.
+	//
+	//   - InventoryTableAlreadyExists - An inventory table already exists in the
+	//   Amazon Web Services managed table bucket's namespace. Delete the inventory
+	//   table, and then try again. To create a new metadata table, you must delete the
+	//   metadata configuration for this bucket, and then create a new metadata
+	//   configuration.
+	//
+	//   - JournalTableNotAvailable - The journal table that the inventory table relies
+	//   on has a FAILED status. An inventory table requires a journal table with an
+	//   ACTIVE status. To create a new journal or inventory table, you must delete the
+	//   metadata configuration for this bucket, along with any journal or inventory
+	//   tables, and then create a new metadata configuration.
+	//
+	//   - NoSuchBucket - The specified general purpose bucket does not exist.
 	ErrorCode *string
 
-	//  If the CreateBucketMetadataTableConfiguration request succeeds, but S3
+	//  If the V1 CreateBucketMetadataTableConfiguration request succeeds, but S3
 	// Metadata was unable to create the table, this structure contains the error
 	// message. The possible error codes and error messages are as follows:
 	//
@@ -1772,6 +2039,54 @@ type ErrorDetails struct {
 	//   this Amazon Web Services Region and account. Create or choose a different table
 	//   bucket. To create a new metadata table, you must delete the metadata
 	//   configuration for this bucket, and then create a new metadata configuration.
+	//
+	// If the V2 CreateBucketMetadataConfiguration request succeeds, but S3 Metadata
+	// was unable to create the table, this structure contains the error code. The
+	// possible error codes and error messages are as follows:
+	//
+	//   - AccessDeniedCreatingResources - You don't have sufficient permissions to
+	//   create the required resources. Make sure that you have
+	//   s3tables:CreateTableBucket , s3tables:CreateNamespace , s3tables:CreateTable ,
+	//   s3tables:GetTable , s3tables:PutTablePolicy , kms:DescribeKey , and
+	//   s3tables:PutTableEncryption permissions. Additionally, ensure that the KMS key
+	//   used to encrypt the table still exists, is active and has a resource policy
+	//   granting access to the S3 service principals '
+	//   maintenance.s3tables.amazonaws.com ' and ' metadata.s3.amazonaws.com '. To
+	//   create a new metadata table, you must delete the metadata configuration for this
+	//   bucket, and then create a new metadata configuration.
+	//
+	//   - AccessDeniedWritingToTable - Unable to write to the metadata table because
+	//   of missing resource permissions. To fix the resource policy, Amazon S3 needs to
+	//   create a new metadata table. To create a new metadata table, you must delete the
+	//   metadata configuration for this bucket, and then create a new metadata
+	//   configuration.
+	//
+	//   - DestinationTableNotFound - The destination table doesn't exist. To create a
+	//   new metadata table, you must delete the metadata configuration for this bucket,
+	//   and then create a new metadata configuration.
+	//
+	//   - ServerInternalError - An internal error has occurred. To create a new
+	//   metadata table, you must delete the metadata configuration for this bucket, and
+	//   then create a new metadata configuration.
+	//
+	//   - JournalTableAlreadyExists - A journal table already exists in the Amazon Web
+	//   Services managed table bucket's namespace. Delete the journal table, and then
+	//   try again. To create a new metadata table, you must delete the metadata
+	//   configuration for this bucket, and then create a new metadata configuration.
+	//
+	//   - InventoryTableAlreadyExists - An inventory table already exists in the
+	//   Amazon Web Services managed table bucket's namespace. Delete the inventory
+	//   table, and then try again. To create a new metadata table, you must delete the
+	//   metadata configuration for this bucket, and then create a new metadata
+	//   configuration.
+	//
+	//   - JournalTableNotAvailable - The journal table that the inventory table relies
+	//   on has a FAILED status. An inventory table requires a journal table with an
+	//   ACTIVE status. To create a new journal or inventory table, you must delete the
+	//   metadata configuration for this bucket, along with any journal or inventory
+	//   tables, and then create a new metadata configuration.
+	//
+	//   - NoSuchBucket - The specified general purpose bucket does not exist.
 	ErrorMessage *string
 
 	noSmithyDocumentSerde
@@ -1795,6 +2110,21 @@ type ErrorDocument struct {
 
 // A container for specifying the configuration for Amazon EventBridge.
 type EventBridgeConfiguration struct {
+	noSmithyDocumentSerde
+}
+
+// Contains the event hold duration configuration, specified in either days or
+// years.
+type EventHoldDuration struct {
+
+	// The number of days for the event hold duration. The minimum value is 1 and the
+	// maximum value is 36,500.
+	Days *int32
+
+	// The number of years for the event hold duration. The minimum value is 1 and the
+	// maximum value is 100.
+	Years *int32
+
 	noSmithyDocumentSerde
 }
 
@@ -1839,10 +2169,27 @@ type FilterRule struct {
 	noSmithyDocumentSerde
 }
 
-// The metadata table configuration for a general purpose bucket.
+// The S3 Metadata configuration for a general purpose bucket.
+type GetBucketMetadataConfigurationResult struct {
+
+	//  The metadata configuration for a general purpose bucket.
+	//
+	// This member is required.
+	MetadataConfigurationResult *MetadataConfigurationResult
+
+	noSmithyDocumentSerde
+}
+
+//	The V1 S3 Metadata configuration for a general purpose bucket.
+//
+// If you created your S3 Metadata configuration before July 15, 2025, we
+// recommend that you delete and re-create your configuration by using [CreateBucketMetadataConfiguration]so that you
+// can expire journal table records and create a live inventory table.
+//
+// [CreateBucketMetadataConfiguration]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateBucketMetadataConfiguration.html
 type GetBucketMetadataTableConfigurationResult struct {
 
-	//  The metadata table configuration for a general purpose bucket.
+	//  The V1 S3 Metadata configuration for a general purpose bucket.
 	//
 	// This member is required.
 	MetadataTableConfigurationResult *MetadataTableConfigurationResult
@@ -1852,7 +2199,7 @@ type GetBucketMetadataTableConfigurationResult struct {
 	//   - CREATING - The metadata table is in the process of being created in the
 	//   specified table bucket.
 	//
-	//   - ACTIVE - The metadata table has been created successfully and records are
+	//   - ACTIVE - The metadata table has been created successfully, and records are
 	//   being delivered to the table.
 	//
 	//   - FAILED - Amazon S3 is unable to create the metadata table, or Amazon S3 is
@@ -1891,14 +2238,14 @@ type GetObjectAttributesParts struct {
 	// A container for elements related to a particular part. A response can contain
 	// zero or more Parts elements.
 	//
-	//   - General purpose buckets - For GetObjectAttributes , if a additional checksum
-	//   (including x-amz-checksum-crc32 , x-amz-checksum-crc32c , x-amz-checksum-sha1
-	//   , or x-amz-checksum-sha256 ) isn't applied to the object specified in the
-	//   request, the response doesn't return Part .
+	//   - General purpose buckets - For GetObjectAttributes , if an additional
+	//   checksum (including x-amz-checksum-crc32 , x-amz-checksum-crc32c ,
+	//   x-amz-checksum-sha1 , or x-amz-checksum-sha256 ) isn't applied to the object
+	//   specified in the request, the response doesn't return the Part element.
 	//
-	//   - Directory buckets - For GetObjectAttributes , no matter whether a additional
-	//   checksum is applied to the object specified in the request, the response returns
-	//   Part .
+	//   - Directory buckets - For GetObjectAttributes , regardless of whether an
+	//   additional checksum is applied to the object specified in the request, the
+	//   response returns the Part element.
 	Parts []ObjectPart
 
 	// The total number of parts.
@@ -1938,34 +2285,10 @@ type Grantee struct {
 	// This member is required.
 	Type Type
 
-	// Screen name of the grantee.
+	//
 	DisplayName *string
 
-	// Email address of the grantee.
 	//
-	// Using email addresses to specify a grantee is only supported in the following
-	// Amazon Web Services Regions:
-	//
-	//   - US East (N. Virginia)
-	//
-	//   - US West (N. California)
-	//
-	//   - US West (Oregon)
-	//
-	//   - Asia Pacific (Singapore)
-	//
-	//   - Asia Pacific (Sydney)
-	//
-	//   - Asia Pacific (Tokyo)
-	//
-	//   - Europe (Ireland)
-	//
-	//   - South America (São Paulo)
-	//
-	// For a list of all the Amazon S3 supported Regions and endpoints, see [Regions and Endpoints] in the
-	// Amazon Web Services General Reference.
-	//
-	// [Regions and Endpoints]: https://docs.aws.amazon.com/general/latest/gr/rande.html#s3_region
 	EmailAddress *string
 
 	// The canonical user ID of the grantee.
@@ -2000,8 +2323,6 @@ type IndexDocument struct {
 // Container element that identifies who initiated the multipart upload.
 type Initiator struct {
 
-	// Name of the Principal.
-	//
 	// This functionality is not supported for directory buckets.
 	DisplayName *string
 
@@ -2103,7 +2424,7 @@ type IntelligentTieringFilter struct {
 	noSmithyDocumentSerde
 }
 
-// Specifies the inventory configuration for an Amazon S3 bucket. For more
+// Specifies the S3 Inventory configuration for an Amazon S3 bucket. For more
 // information, see [GET Bucket inventory]in the Amazon S3 API Reference.
 //
 // [GET Bucket inventory]: https://docs.aws.amazon.com/AmazonS3/latest/API/RESTBucketGETInventoryConfig.html
@@ -2143,12 +2464,17 @@ type InventoryConfiguration struct {
 	Filter *InventoryFilter
 
 	// Contains the optional fields that are included in the inventory results.
+	//
+	// The following optional fields are supported for directory buckets Size |
+	// LastModifiedDate | StorageClass | ETag | IsMultipartUploaded | EncryptionStatus
+	// | BucketKeyStatus | ChecksumAlgorithm | LifecycleExpirationDate. Throws
+	// MalformedXML error if unsupported optional field is provided.
 	OptionalFields []InventoryOptionalField
 
 	noSmithyDocumentSerde
 }
 
-// Specifies the inventory configuration for an Amazon S3 bucket.
+// Specifies the S3 Inventory configuration for an Amazon S3 bucket.
 type InventoryDestination struct {
 
 	// Contains the bucket name, file format, bucket owner (optional), and prefix
@@ -2160,7 +2486,7 @@ type InventoryDestination struct {
 	noSmithyDocumentSerde
 }
 
-// Contains the type of server-side encryption used to encrypt the inventory
+// Contains the type of server-side encryption used to encrypt the S3 Inventory
 // results.
 type InventoryEncryption struct {
 
@@ -2173,7 +2499,7 @@ type InventoryEncryption struct {
 	noSmithyDocumentSerde
 }
 
-// Specifies an inventory filter. The inventory only includes objects that meet
+// Specifies an S3 Inventory filter. The inventory only includes objects that meet
 // the filter's criteria.
 type InventoryFilter struct {
 
@@ -2186,7 +2512,7 @@ type InventoryFilter struct {
 }
 
 // Contains the bucket name, file format, bucket owner (optional), and prefix
-// (optional) where inventory results are published.
+// (optional) where S3 Inventory results are published.
 type InventoryS3BucketDestination struct {
 
 	// The Amazon Resource Name (ARN) of the bucket where inventory results will be
@@ -2217,13 +2543,163 @@ type InventoryS3BucketDestination struct {
 	noSmithyDocumentSerde
 }
 
-// Specifies the schedule for generating inventory results.
+// Specifies the schedule for generating S3 Inventory results.
 type InventorySchedule struct {
 
 	// Specifies how frequently inventory results are produced.
 	//
 	// This member is required.
 	Frequency InventoryFrequency
+
+	noSmithyDocumentSerde
+}
+
+// The inventory table configuration for an S3 Metadata configuration.
+type InventoryTableConfiguration struct {
+
+	//  The configuration state of the inventory table, indicating whether the
+	// inventory table is enabled or disabled.
+	//
+	// This member is required.
+	ConfigurationState InventoryConfigurationState
+
+	//  The encryption configuration for the inventory table.
+	EncryptionConfiguration *MetadataTableEncryptionConfiguration
+
+	noSmithyDocumentSerde
+}
+
+// The inventory table configuration for an S3 Metadata configuration.
+type InventoryTableConfigurationResult struct {
+
+	//  The configuration state of the inventory table, indicating whether the
+	// inventory table is enabled or disabled.
+	//
+	// This member is required.
+	ConfigurationState InventoryConfigurationState
+
+	//  If an S3 Metadata V1 CreateBucketMetadataTableConfiguration or V2
+	// CreateBucketMetadataConfiguration request succeeds, but S3 Metadata was unable
+	// to create the table, this structure contains the error code and error message.
+	//
+	// If you created your S3 Metadata configuration before July 15, 2025, we
+	// recommend that you delete and re-create your configuration by using [CreateBucketMetadataConfiguration]so that you
+	// can expire journal table records and create a live inventory table.
+	//
+	// [CreateBucketMetadataConfiguration]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateBucketMetadataConfiguration.html
+	Error *ErrorDetails
+
+	//  The Amazon Resource Name (ARN) for the inventory table.
+	TableArn *string
+
+	//  The name of the inventory table.
+	TableName *string
+
+	//  The status of the inventory table. The status values are:
+	//
+	//   - CREATING - The inventory table is in the process of being created in the
+	//   specified Amazon Web Services managed table bucket.
+	//
+	//   - BACKFILLING - The inventory table is in the process of being backfilled.
+	//   When you enable the inventory table for your metadata configuration, the table
+	//   goes through a process known as backfilling, during which Amazon S3 scans your
+	//   general purpose bucket to retrieve the initial metadata for all objects in the
+	//   bucket. Depending on the number of objects in your bucket, this process can take
+	//   several hours. When the backfilling process is finished, the status of your
+	//   inventory table changes from BACKFILLING to ACTIVE . After backfilling is
+	//   completed, updates to your objects are reflected in the inventory table within
+	//   one hour.
+	//
+	//   - ACTIVE - The inventory table has been created successfully, and records are
+	//   being delivered to the table.
+	//
+	//   - FAILED - Amazon S3 is unable to create the inventory table, or Amazon S3 is
+	//   unable to deliver records.
+	TableStatus *string
+
+	noSmithyDocumentSerde
+}
+
+// The specified updates to the S3 Metadata inventory table configuration.
+type InventoryTableConfigurationUpdates struct {
+
+	//  The configuration state of the inventory table, indicating whether the
+	// inventory table is enabled or disabled.
+	//
+	// This member is required.
+	ConfigurationState InventoryConfigurationState
+
+	//  The encryption configuration for the inventory table.
+	EncryptionConfiguration *MetadataTableEncryptionConfiguration
+
+	noSmithyDocumentSerde
+}
+
+// The journal table configuration for an S3 Metadata configuration.
+type JournalTableConfiguration struct {
+
+	//  The journal table record expiration settings for the journal table.
+	//
+	// This member is required.
+	RecordExpiration *RecordExpiration
+
+	//  The encryption configuration for the journal table.
+	EncryptionConfiguration *MetadataTableEncryptionConfiguration
+
+	noSmithyDocumentSerde
+}
+
+// The journal table configuration for the S3 Metadata configuration.
+type JournalTableConfigurationResult struct {
+
+	//  The journal table record expiration settings for the journal table.
+	//
+	// This member is required.
+	RecordExpiration *RecordExpiration
+
+	//  The name of the journal table.
+	//
+	// This member is required.
+	TableName *string
+
+	//  The status of the journal table. The status values are:
+	//
+	//   - CREATING - The journal table is in the process of being created in the
+	//   specified table bucket.
+	//
+	//   - ACTIVE - The journal table has been created successfully, and records are
+	//   being delivered to the table.
+	//
+	//   - FAILED - Amazon S3 is unable to create the journal table, or Amazon S3 is
+	//   unable to deliver records.
+	//
+	// This member is required.
+	TableStatus *string
+
+	//  If an S3 Metadata V1 CreateBucketMetadataTableConfiguration or V2
+	// CreateBucketMetadataConfiguration request succeeds, but S3 Metadata was unable
+	// to create the table, this structure contains the error code and error message.
+	//
+	// If you created your S3 Metadata configuration before July 15, 2025, we
+	// recommend that you delete and re-create your configuration by using [CreateBucketMetadataConfiguration]so that you
+	// can expire journal table records and create a live inventory table.
+	//
+	// [CreateBucketMetadataConfiguration]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateBucketMetadataConfiguration.html
+	Error *ErrorDetails
+
+	//  The Amazon Resource Name (ARN) for the journal table.
+	TableArn *string
+
+	noSmithyDocumentSerde
+}
+
+// The specified updates to the S3 Metadata journal table configuration.
+type JournalTableConfigurationUpdates struct {
+
+	//  The journal table record expiration settings for the journal table.
+	//
+	// This member is required.
+	RecordExpiration *RecordExpiration
 
 	noSmithyDocumentSerde
 }
@@ -2332,10 +2808,15 @@ type LifecycleRule struct {
 	Expiration *LifecycleExpiration
 
 	// The Filter is used to identify objects that a Lifecycle Rule applies to. A
-	// Filter must have exactly one of Prefix , Tag , or And specified. Filter is
-	// required if the LifecycleRule does not contain a Prefix element.
+	// Filter must have exactly one of Prefix , Tag , ObjectSizeGreaterThan ,
+	// ObjectSizeLessThan , or And specified. Filter is required if the LifecycleRule
+	// does not contain a Prefix element.
+	//
+	// For more information about Tag filters, see [Adding filters to Lifecycle rules] in the Amazon S3 User Guide.
 	//
 	// Tag filters are not supported for directory buckets.
+	//
+	// [Adding filters to Lifecycle rules]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-filters.html
 	Filter *LifecycleRuleFilter
 
 	// Unique identifier for the rule. The value cannot be longer than 255 characters.
@@ -2361,8 +2842,10 @@ type LifecycleRule struct {
 	// directory bucket lifecycle configurations.
 	NoncurrentVersionTransitions []NoncurrentVersionTransition
 
-	// Prefix identifying one or more objects to which the rule applies. This is no
-	// longer used; use Filter instead.
+	//  The general purpose bucket prefix that identifies one or more objects to which
+	// the rule applies. We recommend using Filter instead of Prefix for new PUTs.
+	// Previous configurations where a prefix is defined will continue to operate as
+	// before.
 	//
 	// Replacement must be made for object keys containing special characters (such as
 	// carriage returns) when using XML requests. For more information, see [XML related object key constraints].
@@ -2439,11 +2922,11 @@ type LifecycleRuleFilter struct {
 // Specifies the location where the bucket will be created.
 //
 // For directory buckets, the location type is Availability Zone or Local Zone.
-// For more information about directory buckets, see [Directory buckets]in the Amazon S3 User Guide.
+// For more information about directory buckets, see [Working with directory buckets]in the Amazon S3 User Guide.
 //
 // This functionality is only supported by directory buckets.
 //
-// [Directory buckets]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-buckets-overview.html
+// [Working with directory buckets]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-buckets-overview.html
 type LocationInfo struct {
 
 	// The name of the location where the bucket will be created.
@@ -2497,6 +2980,44 @@ type LoggingEnabled struct {
 	noSmithyDocumentSerde
 }
 
+// The S3 Metadata configuration for a general purpose bucket.
+type MetadataConfiguration struct {
+
+	//  The journal table configuration for a metadata configuration.
+	//
+	// This member is required.
+	JournalTableConfiguration *JournalTableConfiguration
+
+	// Optional annotation table configuration to include with the metadata
+	// configuration.
+	AnnotationTableConfiguration *AnnotationTableConfiguration
+
+	//  The inventory table configuration for a metadata configuration.
+	InventoryTableConfiguration *InventoryTableConfiguration
+
+	noSmithyDocumentSerde
+}
+
+// The S3 Metadata configuration for a general purpose bucket.
+type MetadataConfigurationResult struct {
+
+	//  The destination settings for a metadata configuration.
+	//
+	// This member is required.
+	DestinationResult *DestinationResult
+
+	// The annotation table configuration result, if an annotation table is configured.
+	AnnotationTableConfigurationResult *AnnotationTableConfigurationResult
+
+	//  The inventory table configuration for a metadata configuration.
+	InventoryTableConfigurationResult *InventoryTableConfigurationResult
+
+	//  The journal table configuration for a metadata configuration.
+	JournalTableConfigurationResult *JournalTableConfigurationResult
+
+	noSmithyDocumentSerde
+}
+
 // A metadata key-value pair to store with an object.
 type MetadataEntry struct {
 
@@ -2509,7 +3030,13 @@ type MetadataEntry struct {
 	noSmithyDocumentSerde
 }
 
-// The metadata table configuration for a general purpose bucket.
+//	The V1 S3 Metadata configuration for a general purpose bucket.
+//
+// If you created your S3 Metadata configuration before July 15, 2025, we
+// recommend that you delete and re-create your configuration by using [CreateBucketMetadataConfiguration]so that you
+// can expire journal table records and create a live inventory table.
+//
+// [CreateBucketMetadataConfiguration]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateBucketMetadataConfiguration.html
 type MetadataTableConfiguration struct {
 
 	//  The destination information for the metadata table configuration. The
@@ -2523,11 +3050,17 @@ type MetadataTableConfiguration struct {
 	noSmithyDocumentSerde
 }
 
-//	The metadata table configuration for a general purpose bucket. The destination
+//	The V1 S3 Metadata configuration for a general purpose bucket. The destination
 //
 // table bucket must be in the same Region and Amazon Web Services account as the
 // general purpose bucket. The specified metadata table name must be unique within
 // the aws_s3_metadata namespace in the destination table bucket.
+//
+// If you created your S3 Metadata configuration before July 15, 2025, we
+// recommend that you delete and re-create your configuration by using [CreateBucketMetadataConfiguration]so that you
+// can expire journal table records and create a live inventory table.
+//
+// [CreateBucketMetadataConfiguration]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateBucketMetadataConfiguration.html
 type MetadataTableConfigurationResult struct {
 
 	//  The destination information for the metadata table configuration. The
@@ -2537,6 +3070,28 @@ type MetadataTableConfigurationResult struct {
 	//
 	// This member is required.
 	S3TablesDestinationResult *S3TablesDestinationResult
+
+	noSmithyDocumentSerde
+}
+
+//	The encryption settings for an S3 Metadata journal table or inventory table
+//
+// configuration.
+type MetadataTableEncryptionConfiguration struct {
+
+	//  The encryption type specified for a metadata table. To specify server-side
+	// encryption with Key Management Service (KMS) keys (SSE-KMS), use the aws:kms
+	// value. To specify server-side encryption with Amazon S3 managed keys (SSE-S3),
+	// use the AES256 value.
+	//
+	// This member is required.
+	SseAlgorithm TableSseAlgorithm
+
+	//  If server-side encryption with Key Management Service (KMS) keys (SSE-KMS) is
+	// specified, you must also specify the KMS key Amazon Resource Name (ARN). You
+	// must specify a customer-managed KMS key that's located in the same Region as the
+	// general purpose bucket that corresponds to the metadata table configuration.
+	KmsKeyArn *string
 
 	noSmithyDocumentSerde
 }
@@ -2570,6 +3125,8 @@ type MetricsAndOperator struct {
 	Prefix *string
 
 	// The list of tags used when evaluating an AND predicate.
+	//
+	// Tag filters are not supported for directory buckets.
 	Tags []Tag
 
 	noSmithyDocumentSerde
@@ -2593,6 +3150,8 @@ type MetricsConfiguration struct {
 	// Specifies a metrics configuration filter. The metrics configuration will only
 	// include objects that meet the filter's criteria. A filter must be a prefix, an
 	// object tag, an access point ARN, or a conjunction (MetricsAndOperator).
+	//
+	// Metrics configurations for directory buckets do not support tag filters.
 	Filter MetricsFilter
 
 	noSmithyDocumentSerde
@@ -2645,6 +3204,8 @@ type MetricsFilterMemberPrefix struct {
 func (*MetricsFilterMemberPrefix) isMetricsFilter() {}
 
 // The tag used when evaluating a metrics filter.
+//
+// Tag filters are not supported for directory buckets.
 type MetricsFilterMemberTag struct {
 	Value Tag
 
@@ -2658,6 +3219,12 @@ type MultipartUpload struct {
 
 	// The algorithm that was used to create a checksum of the object.
 	ChecksumAlgorithm ChecksumAlgorithm
+
+	// The checksum type that is used to calculate the object’s checksum value. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumType ChecksumType
 
 	// Date and time at which the multipart upload was initiated.
 	Initiated *time.Time
@@ -2676,12 +3243,21 @@ type MultipartUpload struct {
 
 	// The class of storage used to store the object.
 	//
-	// Directory buckets - Only the S3 Express One Zone storage class is supported by
-	// directory buckets to store objects.
+	// Directory buckets - Directory buckets only support EXPRESS_ONEZONE (the S3
+	// Express One Zone storage class) in Availability Zones and ONEZONE_IA (the S3
+	// One Zone-Infrequent Access storage class) in Dedicated Local Zones.
 	StorageClass StorageClass
 
 	// Upload ID that identifies the multipart upload.
 	UploadId *string
+
+	// Version ID of the object.
+	//
+	// Returns the Version ID of the object for the multipart upload, if bucket
+	// versioning is enabled.
+	//
+	// This functionality is not supported for directory buckets.
+	VersionId *string
 
 	noSmithyDocumentSerde
 }
@@ -2792,6 +3368,12 @@ type Object struct {
 	// The algorithm that was used to create a checksum of the object.
 	ChecksumAlgorithm []ChecksumAlgorithm
 
+	// The checksum type that is used to calculate the object’s checksum value. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumType ChecksumType
+
 	// The entity tag is a hash of the object. The ETag reflects changes only to the
 	// contents of an object, not its metadata. The ETag may or may not be an MD5
 	// digest of the object data. Whether or not it is depends on how the object was
@@ -2831,8 +3413,10 @@ type Object struct {
 	// about these storage classes and how to work with archived objects, see [Working with archived objects]in the
 	// Amazon S3 User Guide.
 	//
-	// This functionality is not supported for directory buckets. Only the S3 Express
-	// One Zone storage class is supported by directory buckets to store objects.
+	// This functionality is not supported for directory buckets. Directory buckets
+	// only support EXPRESS_ONEZONE (the S3 Express One Zone storage class) in
+	// Availability Zones and ONEZONE_IA (the S3 One Zone-Infrequent Access storage
+	// class) in Dedicated Local Zones.
 	//
 	// [Working with archived objects]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/archived-objects.html
 	RestoreStatus *RestoreStatus
@@ -2842,12 +3426,38 @@ type Object struct {
 
 	// The class of storage used to store the object.
 	//
-	// Directory buckets - Only the S3 Express One Zone storage class is supported by
-	// directory buckets to store objects.
+	// Directory buckets - Directory buckets only support EXPRESS_ONEZONE (the S3
+	// Express One Zone storage class) in Availability Zones and ONEZONE_IA (the S3
+	// One Zone-Infrequent Access storage class) in Dedicated Local Zones.
 	StorageClass ObjectStorageClass
 
 	noSmithyDocumentSerde
 }
+
+//	The updated server-side encryption type for this object. The
+//
+// UpdateObjectEncryption operation supports the SSE-S3 and SSE-KMS encryption
+// types.
+//
+// Valid Values: SSES3 | SSEKMS
+//
+// The following types satisfy this interface:
+//
+//	ObjectEncryptionMemberSSEKMS
+type ObjectEncryption interface {
+	isObjectEncryption()
+}
+
+//	Specifies to update the object encryption type to server-side encryption with
+//
+// Key Management Service (KMS) keys (SSE-KMS).
+type ObjectEncryptionMemberSSEKMS struct {
+	Value SSEKMSEncryption
+
+	noSmithyDocumentSerde
+}
+
+func (*ObjectEncryptionMemberSSEKMS) isObjectEncryption() {}
 
 // Object Identifier is unique value to identify objects.
 type ObjectIdentifier struct {
@@ -2918,6 +3528,14 @@ type ObjectLockLegalHold struct {
 // A Retention configuration for an object.
 type ObjectLockRetention struct {
 
+	// The event hold status for the object. Set to ON to enable an event hold or OFF
+	// to disable it.
+	EventHold ObjectLockEventHold
+
+	// The event hold duration for the object. Specifies how long the object remains
+	// protected after the event hold is released.
+	EventHoldDuration *EventHoldDuration
+
 	// Indicates the Retention mode for the specified object.
 	Mode ObjectLockRetentionMode
 
@@ -2930,10 +3548,15 @@ type ObjectLockRetention struct {
 // The container element for an Object Lock rule.
 type ObjectLockRule struct {
 
-	// The default Object Lock retention mode and period that you want to apply to new
-	// objects placed in the specified bucket. Bucket settings require both a mode and
-	// a period. The period can be either Days or Years but you must select one. You
-	// cannot specify Days and Years at the same time.
+	// The default Object Lock retention settings for new objects in this bucket. You
+	// can specify:
+	//
+	//   - A default retention period, by using Days or Years .
+	//
+	//   - A default event hold duration, by using DefaultEventHold . This setting also
+	//   uses days or years.
+	//
+	// You can set one or both. You cannot use days and years in the same setting.
 	DefaultRetention *DefaultRetention
 
 	noSmithyDocumentSerde
@@ -2942,46 +3565,77 @@ type ObjectLockRule struct {
 // A container for elements related to an individual part.
 type ObjectPart struct {
 
-	// This header can be used as a data integrity check to verify that the data
-	// received is the same data that was originally sent. This header specifies the
-	// base64-encoded, 32-bit CRC-32 checksum of the object. For more information, see [Checking object integrity]
-	// in the Amazon S3 User Guide.
+	// The Base64 encoded, 32-bit CRC32 checksum of the part. This checksum is present
+	// if the multipart upload request was created with the CRC32 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
 	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumCRC32 *string
 
-	// The base64-encoded, 32-bit CRC-32C checksum of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 32-bit CRC32C checksum of the part. This checksum is
+	// present if the multipart upload request was created with the CRC32C checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumCRC32C *string
 
-	// The base64-encoded, 160-bit SHA-1 digest of the object. This will only be
-	// present if it was uploaded with the object. When you use the API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 64-bit CRC64NVME checksum of the part. This checksum is
+	// present if the multipart upload request was created with the CRC64NVME checksum
+	// algorithm, or if the object was uploaded without a checksum (and Amazon S3 added
+	// the default checksum, CRC64NVME , to the uploaded object). For more information,
+	// see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumCRC64NVME *string
+
+	// The Base64 encoded, 128-bit MD5 digest of the part. This checksum is present if
+	// the multipart upload request was created with the MD5 checksum algorithm. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumMD5 *string
+
+	// The Base64 encoded, 160-bit SHA1 checksum of the part. This checksum is present
+	// if the multipart upload request was created with the SHA1 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumSHA1 *string
 
-	// The base64-encoded, 256-bit SHA-256 digest of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 256-bit SHA256 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the SHA256 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumSHA256 *string
+
+	// The Base64 encoded, 512-bit SHA512 digest of the part. This checksum is present
+	// if the multipart upload request was created with the SHA512 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumSHA512 *string
+
+	// The Base64 encoded, 128-bit XXHASH128 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH128 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH128 *string
+
+	// The Base64 encoded, 64-bit XXHASH3 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH3 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH3 *string
+
+	// The Base64 encoded, 64-bit XXHASH64 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH64 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH64 *string
 
 	// The part number identifying the part. This value is a positive integer between
 	// 1 and 10,000.
@@ -2998,6 +3652,12 @@ type ObjectVersion struct {
 
 	// The algorithm that was used to create a checksum of the object.
 	ChecksumAlgorithm []ChecksumAlgorithm
+
+	// The checksum type that is used to calculate the object’s checksum value. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumType ChecksumType
 
 	// The entity tag is an MD5 hash of that version of the object.
 	ETag *string
@@ -3059,26 +3719,7 @@ type OutputSerialization struct {
 // Container for the owner's display name and ID.
 type Owner struct {
 
-	// Container for the display name of the owner. This value is only supported in
-	// the following Amazon Web Services Regions:
 	//
-	//   - US East (N. Virginia)
-	//
-	//   - US West (N. California)
-	//
-	//   - US West (Oregon)
-	//
-	//   - Asia Pacific (Singapore)
-	//
-	//   - Asia Pacific (Sydney)
-	//
-	//   - Asia Pacific (Tokyo)
-	//
-	//   - Europe (Ireland)
-	//
-	//   - South America (São Paulo)
-	//
-	// This functionality is not supported for directory buckets.
 	DisplayName *string
 
 	// Container for the ID of the owner.
@@ -3141,43 +3782,77 @@ type ParquetInput struct {
 // Container for elements related to a part.
 type Part struct {
 
-	// This header can be used as a data integrity check to verify that the data
-	// received is the same data that was originally sent. This header specifies the
-	// base64-encoded, 32-bit CRC-32 checksum of the object. For more information, see [Checking object integrity]
-	// in the Amazon S3 User Guide.
+	// The Base64 encoded, 32-bit CRC32 checksum of the part. This checksum is present
+	// if the object was uploaded with the CRC32 checksum algorithm. For more
+	// information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
 	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumCRC32 *string
 
-	// The base64-encoded, 32-bit CRC-32C checksum of the object. This will only be
-	// present if it was uploaded with the object. When you use an API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 32-bit CRC32C checksum of the part. This checksum is
+	// present if the object was uploaded with the CRC32C checksum algorithm. For more
+	// information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumCRC32C *string
 
-	// The base64-encoded, 160-bit SHA-1 digest of the object. This will only be
-	// present if it was uploaded with the object. When you use the API operation on an
-	// object that was uploaded using multipart uploads, this value may not be a direct
-	// checksum value of the full object. Instead, it's a calculation based on the
-	// checksum values of each individual part. For more information about how
-	// checksums are calculated with multipart uploads, see [Checking object integrity]in the Amazon S3 User
-	// Guide.
+	// The Base64 encoded, 64-bit CRC64NVME checksum of the part. This checksum is
+	// present if the multipart upload request was created with the CRC64NVME checksum
+	// algorithm, or if the object was uploaded without a checksum (and Amazon S3 added
+	// the default checksum, CRC64NVME , to the uploaded object). For more information,
+	// see [Checking object integrity]in the Amazon S3 User Guide.
 	//
-	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html#large-object-checksums
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumCRC64NVME *string
+
+	// The Base64 encoded, 128-bit MD5 digest of the part. This checksum is present if
+	// the multipart upload request was created with the MD5 checksum algorithm. For
+	// more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumMD5 *string
+
+	// The Base64 encoded, 160-bit SHA1 checksum of the part. This checksum is present
+	// if the object was uploaded with the SHA1 checksum algorithm. For more
+	// information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumSHA1 *string
 
-	// This header can be used as a data integrity check to verify that the data
-	// received is the same data that was originally sent. This header specifies the
-	// base64-encoded, 256-bit SHA-256 digest of the object. For more information, see [Checking object integrity]
-	// in the Amazon S3 User Guide.
+	// The Base64 encoded, 256-bit SHA256 checksum of the part. This checksum is
+	// present if the object was uploaded with the SHA256 checksum algorithm. For more
+	// information, see [Checking object integrity]in the Amazon S3 User Guide.
 	//
 	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
 	ChecksumSHA256 *string
+
+	// The Base64 encoded, 512-bit SHA512 digest of the part. This checksum is present
+	// if the multipart upload request was created with the SHA512 checksum algorithm.
+	// For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumSHA512 *string
+
+	// The Base64 encoded, 128-bit XXHASH128 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH128 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH128 *string
+
+	// The Base64 encoded, 64-bit XXHASH3 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH3 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH3 *string
+
+	// The Base64 encoded, 64-bit XXHASH64 checksum of the part. This checksum is
+	// present if the multipart upload request was created with the XXHASH64 checksum
+	// algorithm. For more information, see [Checking object integrity]in the Amazon S3 User Guide.
+	//
+	// [Checking object integrity]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html
+	ChecksumXXHASH64 *string
 
 	// Entity tag returned when the part was uploaded.
 	ETag *string
@@ -3252,9 +3927,10 @@ type ProgressEvent struct {
 }
 
 // The PublicAccessBlock configuration that you want to apply to this Amazon S3
-// bucket. You can enable the configuration options in any combination. For more
-// information about when Amazon S3 considers a bucket or object public, see [The Meaning of "Public"]in
-// the Amazon S3 User Guide.
+// bucket. You can enable the configuration options in any combination.
+// Bucket-level settings work alongside account-level settings (which may inherit
+// from organization-level policies). For more information about when Amazon S3
+// considers a bucket or object public, see [The Meaning of "Public"]in the Amazon S3 User Guide.
 //
 // [The Meaning of "Public"]: https://docs.aws.amazon.com/AmazonS3/latest/dev/access-control-block-public-access.html#access-control-block-public-access-policy-status
 type PublicAccessBlockConfiguration struct {
@@ -3324,6 +4000,26 @@ type QueueConfiguration struct {
 	// An optional unique identifier for configurations in a notification
 	// configuration. If you don't provide one, Amazon S3 will assign an ID.
 	Id *string
+
+	noSmithyDocumentSerde
+}
+
+//	The journal table record expiration settings for a journal table in an S3
+//
+// Metadata configuration.
+type RecordExpiration struct {
+
+	//  Specifies whether journal table record expiration is enabled or disabled.
+	//
+	// This member is required.
+	Expiration ExpirationState
+
+	//  If you enable journal table record expiration, you can set the number of days
+	// to retain your journal table records. Journal table records must be retained for
+	// a minimum of 7 days. To set this value, specify any whole number from 7 to
+	// 2147483647 . For example, to retain your journal table records for one year, set
+	// this value to 365 .
+	Days *int32
 
 	noSmithyDocumentSerde
 }
@@ -3458,10 +4154,10 @@ type ReplicationRule struct {
 
 	// Specifies whether Amazon S3 replicates delete markers. If you specify a Filter
 	// in your replication configuration, you must also include a
-	// DeleteMarkerReplication element. If your Filter includes a Tag element, the
-	// DeleteMarkerReplication Status must be set to Disabled, because Amazon S3 does
-	// not support replicating delete markers for tag-based rules. For an example
-	// configuration, see [Basic Rule Configuration].
+	// DeleteMarkerReplication element. If your Filter includes a Tag element,
+	// including within a Not or Or element, the DeleteMarkerReplication Status must
+	// be set to Disabled, because Amazon S3 does not support replicating delete
+	// markers for tag-based rules. For an example configuration, see [Basic Rule Configuration].
 	//
 	// For more information about delete marker replication, see [Basic Rule Configuration].
 	//
@@ -3481,7 +4177,7 @@ type ReplicationRule struct {
 	ExistingObjectReplication *ExistingObjectReplication
 
 	// A filter that identifies the subset of objects to which the replication rule
-	// applies. A Filter must specify exactly one Prefix , Tag , or an And child
+	// applies. A Filter must specify exactly one Prefix , Tag , And , or Not child
 	// element.
 	Filter *ReplicationRuleFilter
 
@@ -3534,6 +4230,10 @@ type ReplicationRule struct {
 //     And tag.
 type ReplicationRuleAndOperator struct {
 
+	// A container for specifying filters that exclude matching objects from the
+	// replication rule.
+	Not *ReplicationRuleNotOperator
+
 	// An object key name prefix that identifies the subset of objects to which the
 	// rule applies.
 	Prefix *string
@@ -3545,7 +4245,7 @@ type ReplicationRuleAndOperator struct {
 }
 
 // A filter that identifies the subset of objects to which the replication rule
-// applies. A Filter must specify exactly one Prefix , Tag , or an And child
+// applies. A Filter must specify exactly one Prefix , Tag , And , or Not child
 // element.
 type ReplicationRuleFilter struct {
 
@@ -3560,6 +4260,10 @@ type ReplicationRuleFilter struct {
 	//   And tag.
 	And *ReplicationRuleAndOperator
 
+	// A container for specifying filters that exclude matching objects from the
+	// replication rule.
+	Not *ReplicationRuleNotOperator
+
 	// An object key name prefix that identifies the subset of objects to which the
 	// rule applies.
 	//
@@ -3573,6 +4277,36 @@ type ReplicationRuleFilter struct {
 	//
 	// The rule applies only to objects that have the tag in their tag set.
 	Tag *Tag
+
+	noSmithyDocumentSerde
+}
+
+// A container for specifying a filter that excludes matching objects from the
+// replication rule. Specify exactly one Prefix , Tag , or Or child element.
+type ReplicationRuleNotOperator struct {
+
+	// A container for specifying prefixes and tags. An object is excluded from the
+	// replication rule if it matches any of the specified filters.
+	Or *ReplicationRuleOrOperator
+
+	// An object key name prefix that identifies objects to exclude from the
+	// replication rule.
+	Prefix *string
+
+	// A tag key and value that identify objects to exclude from the replication rule.
+	Tag *Tag
+
+	noSmithyDocumentSerde
+}
+
+// A container for specifying one or more prefix or tag filters.
+type ReplicationRuleOrOperator struct {
+
+	// An array of object key name prefixes.
+	Prefixes []string
+
+	// An array of tags containing key and value pairs.
+	Tags []Tag
 
 	noSmithyDocumentSerde
 }
@@ -3679,8 +4413,10 @@ type RestoreRequest struct {
 // about these storage classes and how to work with archived objects, see [Working with archived objects]in the
 // Amazon S3 User Guide.
 //
-// This functionality is not supported for directory buckets. Only the S3 Express
-// One Zone storage class is supported by directory buckets to store objects.
+// This functionality is not supported for directory buckets. Directory buckets
+// only support EXPRESS_ONEZONE (the S3 Express One Zone storage class) in
+// Availability Zones and ONEZONE_IA (the S3 One Zone-Infrequent Access storage
+// class) in Dedicated Local Zones.
 //
 // [Working with archived objects]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/archived-objects.html
 type RestoreStatus struct {
@@ -3776,11 +4512,17 @@ type S3Location struct {
 	noSmithyDocumentSerde
 }
 
-//	The destination information for the metadata table configuration. The
+//	The destination information for a V1 S3 Metadata configuration. The
 //
 // destination table bucket must be in the same Region and Amazon Web Services
 // account as the general purpose bucket. The specified metadata table name must be
 // unique within the aws_s3_metadata namespace in the destination table bucket.
+//
+// If you created your S3 Metadata configuration before July 15, 2025, we
+// recommend that you delete and re-create your configuration by using [CreateBucketMetadataConfiguration]so that you
+// can expire journal table records and create a live inventory table.
+//
+// [CreateBucketMetadataConfiguration]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateBucketMetadataConfiguration.html
 type S3TablesDestination struct {
 
 	//  The Amazon Resource Name (ARN) for the table bucket that's specified as the
@@ -3801,11 +4543,17 @@ type S3TablesDestination struct {
 	noSmithyDocumentSerde
 }
 
-//	The destination information for the metadata table configuration. The
+//	The destination information for a V1 S3 Metadata configuration. The
 //
 // destination table bucket must be in the same Region and Amazon Web Services
 // account as the general purpose bucket. The specified metadata table name must be
 // unique within the aws_s3_metadata namespace in the destination table bucket.
+//
+// If you created your S3 Metadata configuration before July 15, 2025, we
+// recommend that you delete and re-create your configuration by using [CreateBucketMetadataConfiguration]so that you
+// can expire journal table records and create a live inventory table.
+//
+// [CreateBucketMetadataConfiguration]: https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateBucketMetadataConfiguration.html
 type S3TablesDestinationResult struct {
 
 	//  The Amazon Resource Name (ARN) for the metadata table in the metadata table
@@ -3970,8 +4718,7 @@ type SelectParameters struct {
 //     key for SSE-KMS.
 //
 //   - Directory buckets - Your SSE-KMS configuration can only support 1 [customer managed key]per
-//     directory bucket for the lifetime of the bucket. The [Amazon Web Services managed key]( aws/s3 ) isn't
-//     supported.
+//     directory bucket's lifetime. The [Amazon Web Services managed key]( aws/s3 ) isn't supported.
 //
 //   - Directory buckets - For directory buckets, there are only two supported
 //     options for server-side encryption: SSE-S3 and SSE-KMS.
@@ -4065,6 +4812,22 @@ type ServerSideEncryptionRule struct {
 	// bucket. If a PUT Object request doesn't specify any server-side encryption, this
 	// default encryption will be applied.
 	ApplyServerSideEncryptionByDefault *ServerSideEncryptionByDefault
+
+	// A bucket-level setting for Amazon S3 general purpose buckets used to prevent
+	// the upload of new objects encrypted with the specified server-side encryption
+	// type. For example, blocking an encryption type will block PutObject , CopyObject
+	// , PostObject , multipart upload, and replication requests to the bucket for
+	// objects with the specified encryption type. However, you can continue to read
+	// and list any pre-existing objects already encrypted with the specified
+	// encryption type. For more information, see [Blocking or unblocking SSE-C for a general purpose bucket].
+	//
+	// Currently, this parameter only supports blocking or unblocking server-side
+	// encryption with customer-provided keys (SSE-C). For more information about
+	// SSE-C, see [Using server-side encryption with customer-provided keys (SSE-C)].
+	//
+	// [Blocking or unblocking SSE-C for a general purpose bucket]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/blocking-unblocking-s3-c-encryption-gpb.html
+	// [Using server-side encryption with customer-provided keys (SSE-C)]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerSideEncryptionCustomerKeys.html
+	BlockedEncryptionTypes *BlockedEncryptionTypes
 
 	// Specifies whether Amazon S3 should use an S3 Bucket Key with server-side
 	// encryption using KMS (SSE-KMS) for new objects in the bucket. Existing objects
@@ -4186,6 +4949,39 @@ type SseKmsEncryptedObjects struct {
 	//
 	// This member is required.
 	Status SseKmsEncryptedObjectsStatus
+
+	noSmithyDocumentSerde
+}
+
+//	If SSEKMS is specified for ObjectEncryption , this data type specifies the
+//
+// Amazon Web Services KMS key Amazon Resource Name (ARN) to use and whether to use
+// an S3 Bucket Key for server-side encryption using Key Management Service (KMS)
+// keys (SSE-KMS).
+type SSEKMSEncryption struct {
+
+	//  Specifies the Amazon Web Services KMS key Amazon Resource Name (ARN) to use
+	// for the updated server-side encryption type. Required if ObjectEncryption
+	// specifies SSEKMS .
+	//
+	// You must specify the full Amazon Web Services KMS key ARN. The KMS key ID and
+	// KMS key alias aren't supported.
+	//
+	// Pattern: ( arn:aws[-a-z0-9]*:kms:[-a-z0-9]*:[0-9]{12}:key/.+ )
+	//
+	// This member is required.
+	KMSKeyArn *string
+
+	//  Specifies whether Amazon S3 should use an S3 Bucket Key for object encryption
+	// with server-side encryption using Key Management Service (KMS) keys (SSE-KMS).
+	// If this value isn't specified, it defaults to false . Setting this value to true
+	// causes Amazon S3 to use an S3 Bucket Key for object encryption with SSE-KMS. For
+	// more information, see [Using Amazon S3 Bucket Keys]in the Amazon S3 User Guide.
+	//
+	// Valid Values: true | false
+	//
+	// [Using Amazon S3 Bucket Keys]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html
+	BucketKeyEnabled *bool
 
 	noSmithyDocumentSerde
 }
@@ -4374,11 +5170,29 @@ type Transition struct {
 	Date *time.Time
 
 	// Indicates the number of days after creation when objects are transitioned to
-	// the specified storage class. The value must be a positive integer.
+	// the specified storage class. The value can be 0 or any positive integer. Be
+	// aware that some storage classes have a minimum storage duration and that you're
+	// charged for transitioning objects before their minimum storage duration. For
+	// more information, see [Constraints and considerations for transitions]in the Amazon S3 User Guide.
+	//
+	// [Constraints and considerations for transitions]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html#lifecycle-configuration-constraints
 	Days *int32
 
 	// The storage class to which you want the object to transition.
 	StorageClass TransitionStorageClass
+
+	noSmithyDocumentSerde
+}
+
+// A container for configuring the use of the related multi-Region KMS key in the
+// destination Amazon Web Services Region for replication.
+type UseSourceMultiRegionKey struct {
+
+	// Specifies whether Amazon S3 uses the related multi-Region KMS key in the
+	// destination Amazon Web Services Region to encrypt the replica.
+	//
+	// This member is required.
+	Status UseSourceMultiRegionKeyStatus
 
 	noSmithyDocumentSerde
 }
@@ -4433,4 +5247,5 @@ type UnknownUnionMember struct {
 
 func (*UnknownUnionMember) isAnalyticsFilter()                {}
 func (*UnknownUnionMember) isMetricsFilter()                  {}
+func (*UnknownUnionMember) isObjectEncryption()               {}
 func (*UnknownUnionMember) isSelectObjectContentEventStream() {}
