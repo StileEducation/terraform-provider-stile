@@ -2,7 +2,11 @@ package cty
 
 import (
 	"fmt"
+	"iter"
+	"maps"
 	"strings"
+
+	"github.com/zclconf/go-cty/cty/ctymarks"
 )
 
 // marker is an internal wrapper type used to add special "marks" to values.
@@ -18,24 +22,63 @@ import (
 // an application that never marks a value does not need to worry about
 // encountering marked values.
 type marker struct {
-	realV interface{}
+	realV any
 	marks ValueMarks
 }
 
 // ValueMarks is a map, representing a set, of "mark" values associated with
 // a Value. See Value.Mark for more information on the usage of mark values.
-type ValueMarks map[interface{}]struct{}
+type ValueMarks map[any]struct{}
 
 // NewValueMarks constructs a new ValueMarks set with the given mark values.
-func NewValueMarks(marks ...interface{}) ValueMarks {
+//
+// If any of the arguments are already ValueMarks values then they'll be merged
+// into the result, rather than used directly as individual marks.
+func NewValueMarks(marks ...any) ValueMarks {
 	if len(marks) == 0 {
 		return nil
 	}
 	ret := make(ValueMarks, len(marks))
 	for _, v := range marks {
+		if vm, ok := v.(ValueMarks); ok {
+			// Constructing a new ValueMarks with an existing ValueMarks
+			// implements a merge operation. (This can cause our result to
+			// have a larger size than we expected, but that's okay.)
+			for v := range vm {
+				ret[v] = struct{}{}
+			}
+			continue
+		}
 		ret[v] = struct{}{}
 	}
+	if len(ret) == 0 {
+		// If we were merging ValueMarks values together and they were all
+		// empty then we'll avoid returning a zero-length map and return a
+		// nil instead, as is conventional.
+		return nil
+	}
 	return ret
+}
+
+// Insert adds each of the values produced by the given sequence to the
+// [ValueMarks] set, if it isn't already present.
+//
+// All values produced by the sequence must be valid to use as marks, or this
+// function will panic.
+func (m ValueMarks) Insert(seq iter.Seq[any]) {
+	for mark := range seq {
+		m[mark] = struct{}{}
+	}
+}
+
+// Has returns true if the given value is in the [ValueMarks] set.
+func (m ValueMarks) Has(mark any) bool {
+	_, ok := m[mark]
+	return ok
+}
+
+func (m ValueMarks) All() iter.Seq[any] {
+	return maps.Keys(m)
 }
 
 // Equal returns true if the receiver and the given ValueMarks both contain
@@ -60,11 +103,28 @@ func (m ValueMarks) GoString() string {
 		if i != 0 {
 			s.WriteString(", ")
 		}
-		s.WriteString(fmt.Sprintf("%#v", mv))
+		fmt.Fprintf(&s, "%#v", mv)
 		i++
 	}
 	s.WriteString(")")
 	return s.String()
+}
+
+// PathValueMarks is a structure that enables tracking marks
+// and the paths where they are located in one type
+type PathValueMarks struct {
+	Path  Path
+	Marks ValueMarks
+}
+
+func (p PathValueMarks) Equal(o PathValueMarks) bool {
+	if !p.Path.Equals(o.Path) {
+		return false
+	}
+	if !p.Marks.Equal(o.Marks) {
+		return false
+	}
+	return true
 }
 
 // IsMarked returns true if and only if the receiving value carries at least
@@ -76,12 +136,62 @@ func (val Value) IsMarked() bool {
 }
 
 // HasMark returns true if and only if the receiving value has the given mark.
-func (val Value) HasMark(mark interface{}) bool {
+func (val Value) HasMark(mark any) bool {
 	if mr, ok := val.v.(marker); ok {
 		_, ok := mr.marks[mark]
 		return ok
 	}
 	return false
+}
+
+// HasMarkDeep is like [HasMark] but also searches any values nested inside
+// the given value.
+func (val Value) HasMarkDeep(mark any) bool {
+	for _, v := range DeepValues(val) {
+		if v.HasMark(mark) {
+			return true
+		}
+	}
+	return false
+}
+
+// ValueMarksOfType returns an iterable sequence of any marks directly
+// associated with the given value that can be type-asserted to the given
+// type.
+func ValueMarksOfType[T any](v Value) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		yieldValueMarksOfType(v, yield)
+	}
+}
+
+// ValueMarksOfTypeDeep is like [ValueMarksOfType] but also visits any values
+// nested inside the given value.
+//
+// The same value may be produced multiple times if multiple nested values are
+// marked with it.
+func ValueMarksOfTypeDeep[T any](v Value) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for _, v := range DeepValues(v) {
+			if !yieldValueMarksOfType(v, yield) {
+				break
+			}
+		}
+	}
+}
+
+func yieldValueMarksOfType[T any](v Value, yield func(T) bool) bool {
+	mr, ok := v.v.(marker)
+	if !ok {
+		return true
+	}
+	for mark := range mr.marks {
+		if v, ok := mark.(T); ok {
+			if !yield(v) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // ContainsMarked returns true if the receiving value or any value within it
@@ -90,15 +200,12 @@ func (val Value) HasMark(mark interface{}) bool {
 // This operation is relatively expensive. If you only need a shallow result,
 // use IsMarked instead.
 func (val Value) ContainsMarked() bool {
-	ret := false
-	Walk(val, func(_ Path, v Value) (bool, error) {
+	for _, v := range DeepValues(val) {
 		if v.IsMarked() {
-			ret = true
-			return false, nil
+			return true
 		}
-		return true, nil
-	})
-	return ret
+	}
+	return false
 }
 
 func (val Value) assertUnmarked() {
@@ -154,15 +261,19 @@ func (val Value) HasSameMarks(other Value) bool {
 //
 // An application that never calls this method does not need to worry about
 // handling marked values.
-func (val Value) Mark(mark interface{}) Value {
+func (val Value) Mark(mark any) Value {
+	if _, ok := mark.(ValueMarks); ok {
+		panic("cannot call Value.Mark with a ValueMarks value (use WithMarks instead)")
+	}
 	var newMarker marker
 	newMarker.realV = val.v
 	if mr, ok := val.v.(marker); ok {
 		// It's already a marker, so we'll retain existing marks.
 		newMarker.marks = make(ValueMarks, len(mr.marks)+1)
-		for k, v := range mr.marks {
-			newMarker.marks[k] = v
-		}
+		maps.Copy(newMarker.marks, mr.marks)
+		// unwrap the inner marked value, so we don't get multiple layers
+		// of marking.
+		newMarker.realV = mr.realV
 	} else {
 		// It's not a marker yet, so we're creating the first mark.
 		newMarker.marks = make(ValueMarks, 1)
@@ -172,6 +283,73 @@ func (val Value) Mark(mark interface{}) Value {
 		ty: val.ty,
 		v:  newMarker,
 	}
+}
+
+type applyPathValueMarksTransformer struct {
+	pvm []PathValueMarks
+}
+
+func (t *applyPathValueMarksTransformer) Enter(p Path, v Value) (Value, error) {
+	return v, nil
+}
+
+func (t *applyPathValueMarksTransformer) Exit(p Path, v Value) (Value, error) {
+	var directMarks ValueMarks
+	var nestedMarks ValueMarks
+	if !v.IsKnown() {
+		// If we're processing an unknown value then we need to be ready
+		// to collect any marks at nested paths and track them in the
+		// final value so that they don't get completely lost.
+		nestedMarks = make(ValueMarks)
+	}
+	for _, path := range t.pvm {
+		// We use "matches" here because path.Path might have an unknown tail,
+		// in which case we need to apply path.Marks to everything beneath
+		// its known prefix if the previously-unknown value has now become
+		// known and has stuff nested inside it.
+		if path.Path.Matches(p) {
+			if directMarks == nil {
+				directMarks = make(ValueMarks)
+			}
+			maps.Copy(directMarks, path.Marks)
+		}
+		if nestedMarks != nil {
+			if len(path.Path) > len(p) && path.Path.HasPrefix(p) {
+				for mark := range path.Marks {
+					// We only implicitly apply provenance marks here because
+					// historically nested marks were not handled here at all
+					// and older callers may be relying on that. Provenance
+					// marks were added at the same time as nested mark tracking
+					// so that callers can opt in to the more complete tracking
+					// for marks that need it without us breaking existing
+					// uses of marks where this detail isn't helpful.
+					if ctymarks.IsProvenanceMark(mark) {
+						nestedMarks[mark] = struct{}{}
+					}
+				}
+			}
+		}
+	}
+	if len(directMarks) != 0 {
+		v = v.WithMarks(directMarks)
+	}
+	if nestedMarks != nil {
+		v = v.unknownWithNewNestedMarks(nestedMarks)
+	}
+	return v, nil
+}
+
+// MarkWithPaths accepts a slice of PathValueMarks to apply
+// markers to particular paths and returns the marked
+// Value.
+func (val Value) MarkWithPaths(pvm []PathValueMarks) Value {
+	if len(pvm) == 0 {
+		// If we have no marks to apply then there's nothing to do, so we'll
+		// just return the same value rather than wastefully rebuilding it.
+		return val
+	}
+	ret, _ := TransformWithTransformer(val, &applyPathValueMarksTransformer{pvm})
+	return ret
 }
 
 // Unmark separates the marks of the receiving value from the value itself,
@@ -198,15 +376,61 @@ func (val Value) Unmark() (Value, ValueMarks) {
 // the returned marks set includes the superset of all of the marks encountered
 // during the operation.
 func (val Value) UnmarkDeep() (Value, ValueMarks) {
-	marks := make(ValueMarks)
-	ret, _ := Transform(val, func(_ Path, v Value) (Value, error) {
-		unmarkedV, valueMarks := v.Unmark()
-		for m, s := range valueMarks {
-			marks[m] = s
-		}
-		return unmarkedV, nil
+	retMarks := make(ValueMarks)
+	retVal, _ := val.WrangleMarksDeep(func(mark any, path Path) (ctymarks.WrangleAction, error) {
+		retMarks[mark] = struct{}{}
+		return ctymarks.WrangleDrop, nil
 	})
-	return ret, marks
+	return retVal, retMarks
+}
+
+// UnmarkDirectAndNested is a compromise between [Value.Unmark] and
+// [Value.UnmarkDeep] which returns all of the marks throughout the nested
+// structure of the value but split into two buckets: marks directly on the
+// value, and marks nested anywhere inside the value.
+//
+// The returned unmarked value contains no marks anywhere within it.
+func (val Value) UnmarkDirectAndNested() (unmarked Value, direct, nested ValueMarks) {
+	unmarked, _ = val.WrangleMarksDeep(func(mark any, path Path) (ctymarks.WrangleAction, error) {
+		if len(path) == 0 {
+			if direct == nil {
+				direct = make(ValueMarks)
+			}
+			direct[mark] = struct{}{}
+		} else {
+			if nested == nil {
+				nested = make(ValueMarks)
+			}
+			nested[mark] = struct{}{}
+		}
+		return ctymarks.WrangleDrop, nil
+	})
+	return unmarked, direct, nested
+}
+
+// UnmarkDeepWithPaths is like UnmarkDeep, except it returns a slice
+// of PathValueMarks rather than a superset of all marks. This allows
+// a caller to know which marks are associated with which paths
+// in the Value.
+func (val Value) UnmarkDeepWithPaths() (Value, []PathValueMarks) {
+	var pvm []PathValueMarks
+	retVal, _ := val.WrangleMarksDeep(func(mark any, path Path) (ctymarks.WrangleAction, error) {
+		if len(pvm) != 0 {
+			// We'll try to modify the most recent item instead of adding
+			// a new one, if the path hasn't changed.
+			latest := &pvm[len(pvm)-1]
+			if latest.Path.Equals(path) {
+				latest.Marks[mark] = struct{}{}
+				return ctymarks.WrangleDrop, nil
+			}
+		}
+		pvm = append(pvm, PathValueMarks{
+			Path:  path.Copy(),
+			Marks: NewValueMarks(mark),
+		})
+		return ctymarks.WrangleDrop, nil
+	})
+	return retVal, pvm
 }
 
 func (val Value) unmarkForce() Value {
